@@ -1,5 +1,13 @@
 @import "tailwindcss";
 
+@theme {
+  --color-ink: #17271d;
+  --color-paper: #fafbf7;
+  --color-muted: #596858;
+  --color-pine: #24533c;
+  --font-display: Georgia, serif;
+}
+
 :root {
   --background: #ffffff;
   --foreground: #171717;

@@ -1,0 +1,120 @@
+"use client";
+import { useRef, useState } from 'react'
+import type { FormEvent, ReactNode } from 'react'
+
+const icons: Record<string, ReactNode> = {
+  sprout: <><path d="M12 22v-8m0 2C12 9 8 5 2 5c0 7 4 11 10 11Zm0 2c0-7 4-11 10-11 0 7-4 11-10 11Z" /></>,
+  mail: <><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m4 7 8 6 8-6" /></>,
+  lock: <><rect x="5" y="10" width="14" height="11" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2" /></>,
+  eye: <><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z" /><circle cx="12" cy="12" r="2.5" /></>,
+  hidden: <><path d="m3 3 18 18M10.6 6.1 12 6c6.5 0 10 6 10 6a14 14 0 0 1-3 3.3M6.1 7.2C3.4 9 2 12 2 12s3.5 6 10 6c1.5 0 2.8-.3 4-.9" /></>,
+  arrow: <path d="M4 12h15m-6-6 6 6-6 6" />,
+  help: <><circle cx="12" cy="12" r="9" /><path d="M9.4 9a2.6 2.6 0 0 1 5.2 0c0 2-2.6 2-2.6 4m0 3h.01" /></>,
+  close: <path d="m6 6 12 12M18 6 6 18" />,
+}
+
+function Icon({ name, size = 20 }: { name: string; size?: number }) {
+  return <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" className="shrink-0">{icons[name]}</svg>
+}
+
+const fieldStyle = 'h-[54px] w-full rounded-[11px] border border-[#cdd6c9] bg-white pl-12 pr-4 text-[15px] text-ink placeholder:text-[#596858] hover:border-[#829780] focus:border-pine focus:outline-none focus:ring-2 focus:ring-pine/20'
+
+export default function App() {
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
+  const [message, setMessage] = useState('')
+  const [imageFailed, setImageFailed] = useState(false)
+  const [panel, setPanel] = useState<'help' | 'reset'>('help')
+  const dialog = useRef<HTMLDialogElement>(null)
+
+  function openPanel(next: 'help' | 'reset') {
+    setPanel(next)
+    dialog.current?.showModal()
+  }
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setPassword('')
+    setShowPassword(false)
+    setMessage('This is a preview. No credentials were sent, and no account was signed in.')
+  }
+
+  return (
+    <main className="grid w-full flex-1 min-h-dvh max-w-[1920px] bg-paper p-3 text-ink sm:p-5 lg:grid-cols-[minmax(0,0.96fr)_minmax(0,1.04fr)]">
+      <section aria-label="About Canopy" className="relative isolate flex min-h-[395px] flex-col justify-between overflow-hidden rounded-[22px] bg-[#122d21] p-7 text-white sm:p-10 lg:min-h-[calc(100dvh-40px)] xl:p-[52px]">
+        {!imageFailed && <img src="/forest.webp" alt="" fetchPriority="high" onError={() => setImageFailed(true)} className="absolute inset-0 -z-20 h-full w-full object-cover object-[center_54%]" />}
+        <div className="pointer-events-none absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgba(6,27,18,0.56),transparent_36%,rgba(5,23,15,0.7)_67%,rgba(5,23,15,0.94))]" />
+        <div className="flex items-center gap-3">
+          <span className="grid size-11 place-items-center rounded-[13px] bg-[#d6edaa] text-[#193a2b]"><Icon name="sprout" size={25} /></span>
+          <span className="font-display text-[30px] leading-none font-semibold tracking-[-0.045em]">Canopy<span className="text-[#d6edaa]">.</span></span>
+        </div>
+
+        <div className="mt-12 lg:mt-24">
+          <div className="mb-5 inline-flex items-center gap-2.5 rounded-full border border-[#e2f0d1]/40 bg-[#173327]/85 px-3.5 py-1.5 text-xs font-semibold tracking-[0.14em] text-[#e0f3bc] uppercase">
+            <span className="size-1.5 rounded-full bg-[#daefaa]" /> The learning space
+          </div>
+          <h2 className="font-display text-[clamp(2.85rem,5.1vw,5.5rem)] leading-[0.98] font-medium tracking-[-0.055em]">
+            Learning takes<br /><em className="font-normal text-[#d9efad]">root here.</em>
+          </h2>
+          <p className="mt-6 max-w-[345px] text-[16px] leading-relaxed text-[#edf2e6] sm:text-[17px]">Build new skills, explore new ideas, and grow at your own pace.</p>
+          <div className="mt-8 flex items-center gap-3 border-t border-white/30 pt-5 text-sm font-medium text-[#e2ebda] lg:mt-12 lg:pt-6">
+            <Icon name="sprout" size={17} /> Small steps. Lasting growth.
+          </div>
+        </div>
+      </section>
+
+      <section aria-labelledby="login-heading" className="flex min-w-0 flex-col px-3 sm:px-8 xl:px-12">
+        <header className="flex justify-end pt-3 lg:pt-4">
+          <button type="button" onClick={() => openPanel('help')} className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-[#cdd6c9] px-4 text-sm font-semibold text-pine hover:bg-[#e9efe2]"><Icon name="help" size={18} /> Need help?</button>
+        </header>
+        <div className="flex grow items-center justify-center py-12 lg:py-8">
+          <div className="w-full max-w-[416px]">
+            <span className="mb-6 grid size-[54px] place-items-center rounded-2xl border border-[#d4e2cb] bg-[#e7efdd] text-pine"><Icon name="sprout" size={25} /></span>
+            <h1 id="login-heading" className="font-display text-[clamp(2.65rem,4vw,3.75rem)] leading-none font-medium tracking-[-0.055em]">Welcome back</h1>
+            <p className="mt-3 text-base leading-relaxed text-muted">Sign in to continue learning on Canopy.</p>
+
+            <form onSubmit={submit} className="mt-8">
+              <div>
+                <label htmlFor="email" className="mb-2 block text-sm font-semibold">Email address</label>
+                <div className="relative">
+                  <span className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-[#57705a]"><Icon name="mail" size={19} /></span>
+                  <input id="email" name="email" type="email" autoComplete="username" placeholder="you@example.com" required value={email} onChange={(event) => { setEmail(event.target.value); setMessage('') }} className={fieldStyle} />
+                </div>
+              </div>
+              <div className="mt-5">
+                <label htmlFor="password" className="mb-2 block text-sm font-semibold">Password</label>
+                <div className="relative">
+                  <span className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-[#57705a]"><Icon name="lock" size={19} /></span>
+                  <input id="password" name="password" type={showPassword ? 'text' : 'password'} autoComplete="current-password" placeholder="Enter your password" required value={password} onChange={(event) => { setPassword(event.target.value); setMessage('') }} className={`${fieldStyle} pr-14`} />
+                  <button type="button" aria-label={showPassword ? 'Hide password' : 'Show password'} aria-controls="password" onClick={() => setShowPassword(!showPassword)} className="absolute top-1/2 right-1 grid size-11 -translate-y-1/2 cursor-pointer place-items-center rounded-lg text-[#49614e] hover:bg-[#eef3e9]"><Icon name={showPassword ? 'hidden' : 'eye'} size={19} /></button>
+                </div>
+              </div>
+              <div className="mb-3 mt-1 flex justify-end">
+                <button type="button" onClick={() => openPanel('reset')} className="min-h-11 cursor-pointer rounded text-sm font-semibold text-pine hover:underline">Forgot password?</button>
+              </div>
+              <button type="submit" className="flex min-h-[54px] w-full cursor-pointer items-center justify-center gap-2.5 rounded-[11px] bg-pine px-5 py-3 text-[15px] font-semibold text-white hover:bg-[#183e2e]">Sign in <Icon name="arrow" size={18} /></button>
+              {message && <p role="status" className="mt-4 rounded-lg bg-[#e7efdd] p-3 text-sm leading-relaxed text-pine">{message}</p>}
+            </form>
+          </div>
+        </div>
+
+        <footer className="flex flex-wrap items-center justify-center gap-x-2 border-t border-[#dbe2d6] py-4 text-sm text-muted">
+          <Icon name="sprout" size={16} /> © 2027 ODworks 
+        </footer>
+      </section>
+
+      <dialog ref={dialog} aria-labelledby="dialog-heading" className="fixed inset-0 m-auto w-[min(420px,calc(100%-2rem))] rounded-2xl border border-[#cdd6c9] bg-paper p-6 text-ink shadow-xl backdrop:bg-[#11291e]/65 sm:p-8">
+        <div className="flex items-start justify-between gap-3">
+          <h2 id="dialog-heading" className="pt-1 font-display text-[30px] leading-tight tracking-tight">{panel === 'reset' ? 'Reset your password' : 'Sign-in help'}</h2>
+          <form method="dialog">
+            <button autoFocus aria-label="Close dialog" className="grid size-11 cursor-pointer place-items-center rounded-lg text-pine hover:bg-[#e7efdd]"><Icon name="close" /></button>
+          </form>
+        </div>
+        <p className="mt-3 text-[15px] leading-relaxed text-muted">{panel === 'reset'
+          ? 'This preview can’t send password reset emails. To reset your password for a live LMS account, contact your learning administrator.'
+          : 'For a live LMS account, use the email address provided by your school or organization. If you can’t access your account, contact your learning administrator.'}</p>
+      </dialog>
+    </main>
+  )
+}
