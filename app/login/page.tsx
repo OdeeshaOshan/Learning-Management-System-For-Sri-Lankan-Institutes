@@ -1,6 +1,8 @@
 "use client";
+
+import { login } from "./actions";
 import { useRef, useState } from 'react'
-import type { FormEvent, ReactNode } from 'react'
+import type { ReactNode } from 'react'
 
 const icons: Record<string, ReactNode> = {
   sprout: <><path d="M12 22v-8m0 2C12 9 8 5 2 5c0 7 4 11 10 11Zm0 2c0-7 4-11 10-11 0 7-4 11-10 11Z" /></>,
@@ -33,12 +35,7 @@ export default function App() {
     dialog.current?.showModal()
   }
 
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    setPassword('')
-    setShowPassword(false)
-    setMessage('This is a preview. No credentials were sent, and no account was signed in.')
-  }
+  
 
   return (
     <main className="grid w-full flex-1 min-h-dvh max-w-[1920px] bg-paper p-3 text-ink sm:p-5 lg:grid-cols-[minmax(0,0.96fr)_minmax(0,1.04fr)]">
@@ -74,12 +71,12 @@ export default function App() {
             <h1 id="login-heading" className="font-display text-[clamp(2.65rem,4vw,3.75rem)] leading-none font-medium tracking-[-0.055em]">Welcome back</h1>
             <p className="mt-3 text-base leading-relaxed text-muted">Sign in to continue learning on Canopy.</p>
 
-            <form onSubmit={submit} className="mt-8">
+            <form action={login} className="mt-8">
               <div>
-                <label htmlFor="email" className="mb-2 block text-sm font-semibold">Email address</label>
+                <label htmlFor="username" className="mb-2 block text-sm font-semibold">Username</label>
                 <div className="relative">
                   <span className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-[#57705a]"><Icon name="mail" size={19} /></span>
-                  <input id="email" name="email" type="email" autoComplete="username" placeholder="you@example.com" required value={email} onChange={(event) => { setEmail(event.target.value); setMessage('') }} className={fieldStyle} />
+                  <input id="username" name="username" type="text" autoComplete="username" placeholder="Your username" required value={email} onChange={(event) => { setEmail(event.target.value); setMessage('') }} className={fieldStyle} />
                 </div>
               </div>
               <div className="mt-5">
