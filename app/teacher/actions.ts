@@ -35,16 +35,17 @@ export async function addStudent(formData: FormData) {
   const password = String(formData.get("password") ?? "");
   const phone = String(formData.get("phone") ?? "").trim();
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
-  const classId = Number(formData.get("classId"));
+  const classIds = formData.getAll("classId").map(Number);
 
   if (
     !name ||
     !/^[a-z0-9._]+$/.test(username) ||
     password.length < 8 ||
-    !Number.isSafeInteger(classId) ||
-    classId < 1
+    classIds.length === 0 ||
+    !classIds.every((classId) => Number.isSafeInteger(classId) && classId > 0) ||
+    new Set(classIds).size !== classIds.length
   ) {
-    throw new Error("Enter a name and username, choose a class, and use a password of at least 8 characters.");
+    throw new Error("Enter a name and username, choose at least one class, and use a password of at least 8 characters.");
   }
   if (phone && !/^\+?[0-9\s().-]{5,32}$/.test(phone)) {
     throw new Error("Enter a valid phone number or leave it blank.");
@@ -54,19 +55,21 @@ export async function addStudent(formData: FormData) {
   }
 
   const admin = createAdminClient();
-  const { data: classRow, error: classError } = await admin
-    .from("classes")
-    .select("class_id")
-    .eq("class_id", classId)
-    .maybeSingle();
+  const { data: foundClasses, error: classError } = await admin
+    .from("classes").select("class_id").in("class_id", classIds);
   if (classError) throw new Error(classError.message);
-  if (!classRow) throw new Error("The selected class was not found.");
+  if (foundClasses.length !== classIds.length) {
+    throw new Error("A selected class was not found.");
+  }
 
   const { data, error } = await admin.auth.admin.createUser({
     email: `${username}@odworks.example.com`,
     password,
     email_confirm: true,
   });
+  if (error?.code === "email_exists") {
+    throw new Error("That username is already taken. Choose another.");
+  }
   if (error) throw new Error(error.message);
   const id = data.user.id;
 
@@ -80,7 +83,7 @@ export async function addStudent(formData: FormData) {
     if (student.error) throw student.error;
 
     const assigned = await admin.from("class_assignment")
-      .insert({ class_id: classId, student_id: student.data.student_id });
+      .insert(classIds.map((class_id) => ({ class_id, student_id: student.data.student_id })));
     if (assigned.error) throw assigned.error;
   } catch (e) {
     // Undo a half-made account

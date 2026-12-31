@@ -35,3 +35,35 @@ body {
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
+
+@layer components {
+  .card {
+    @apply grid min-w-0 gap-4 rounded-2xl border border-line bg-white p-4 text-ink sm:p-5;
+  }
+
+  .label {
+    @apply grid gap-1.5 text-sm font-extrabold;
+  }
+
+  .field {
+    @apply min-h-11 w-full min-w-0 rounded-[10px] border border-line bg-white px-3 text-sm font-normal text-ink;
+  }
+
+  .btn,
+  .btn-outline,
+  .btn-danger {
+    @apply inline-flex min-h-11 w-fit cursor-pointer items-center justify-center rounded-[10px] border px-4 text-sm font-extrabold disabled:cursor-wait disabled:opacity-60;
+  }
+
+  .btn {
+    @apply border-accent bg-accent text-white;
+  }
+
+  .btn-outline {
+    @apply border-line bg-white text-accent hover:bg-soft;
+  }
+
+  .btn-danger {
+    @apply border-[#843c31] bg-[#843c31] text-white;
+  }
+}

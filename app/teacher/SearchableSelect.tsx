@@ -9,71 +9,69 @@ export type SearchableOption = {
   disabled?: boolean;
 };
 
-type SearchableSelectProps = {
-  name: string;
-  label: string;
-  placeholder: string;
-  searchPlaceholder: string;
-  options: SearchableOption[];
-  defaultValue?: string;
-  required?: boolean;
-  disabled?: boolean;
-};
-
 export function SearchableSelect({
   name,
   label,
-  placeholder,
   searchPlaceholder,
   options,
   defaultValue = "",
+  multiple = false,
   required = false,
-  disabled = false,
-}: SearchableSelectProps) {
+}: {
+  name: string;
+  label: string;
+  searchPlaceholder: string;
+  options: SearchableOption[];
+  defaultValue?: string;
+  multiple?: boolean;
+  placeholder?: string;
+  required?: boolean;
+}) {
   const [query, setQuery] = useState("");
-  const [selectedValue, setSelectedValue] = useState(defaultValue);
-  const normalizedQuery = query.trim().toLocaleLowerCase();
-  const matchingOptions = options.filter((option) =>
+  const normalizedQuery = query.trim().toLowerCase();
+  const matches = (option: SearchableOption) =>
     `${option.label} ${option.searchText ?? ""}`
-      .toLocaleLowerCase()
-      .includes(normalizedQuery),
-  );
-  const selectedOption = options.find((option) => option.value === selectedValue);
-  const visibleOptions =
-    selectedOption && !matchingOptions.some((option) => option.value === selectedValue)
-      ? [selectedOption, ...matchingOptions]
-      : matchingOptions;
+      .toLowerCase()
+      .includes(normalizedQuery);
 
   return (
-    <span className="grid gap-1">
+    <fieldset className="grid min-w-0 gap-2 rounded-xl border border-line p-3">
+      <legend className="px-1 text-sm font-extrabold">{label}</legend>
       <input
         type="search"
+        className="field"
         aria-label={searchPlaceholder}
         placeholder={searchPlaceholder}
         value={query}
         onChange={(event) => setQuery(event.target.value)}
-        disabled={disabled}
-        className="min-h-10 rounded-lg border border-[#cdd6c9] px-3 text-sm text-ink"
+        onKeyDown={(event) => {
+          if (event.key === "Enter") event.preventDefault();
+        }}
       />
-      <select
-        name={name}
-        aria-label={label}
-        value={selectedValue}
-        required={required}
-        disabled={disabled}
-        onChange={(event) => setSelectedValue(event.target.value)}
-        className="min-h-10 rounded-lg border border-[#cdd6c9] bg-white px-3 text-ink"
-      >
-        <option value="" disabled={required}>{placeholder}</option>
-        {visibleOptions.map((option) => (
-          <option key={option.value} value={option.value} disabled={option.disabled}>
+      <div className="max-h-52 overflow-y-auto">
+        {options.map((option) => (
+          <label
+            key={option.value}
+            className={`${
+              matches(option) ? "flex" : "hidden"
+            } min-h-11 cursor-pointer items-center gap-3 rounded-lg px-2 text-sm font-normal hover:bg-soft`}
+          >
+            <input
+              type={multiple ? "checkbox" : "radio"}
+              name={name}
+              value={option.value}
+              defaultChecked={option.value === defaultValue}
+              disabled={option.disabled}
+              required={!multiple && required}
+              className="size-5 shrink-0 accent-accent"
+            />
             {option.label}
-          </option>
+          </label>
         ))}
-        {visibleOptions.length === 0 && (
-          <option value="" disabled>No matching options</option>
+        {!options.some(matches) && (
+          <p className="p-2 text-sm font-normal text-muted">No matches.</p>
         )}
-      </select>
-    </span>
+      </div>
+    </fieldset>
   );
 }
