@@ -4,10 +4,10 @@ import { logout } from "@/app/actions";
 import { createClass } from "./actions";
 import { addStudent } from "./actions"
 import { connection } from "next/server";
-import { getStudents } from "@/lib/students";
 import { getClasses } from "@/lib/classes";
 import { addVideo } from "./actions";
 import { StudentList, VideoList } from "./Lists";
+import { SearchableSelect } from "./SearchableSelect";
 
 
 async function TeacherContent() {
@@ -15,7 +15,11 @@ async function TeacherContent() {
   await requireRole("teacher");
 
   const classes = await getClasses();
-  const students = await getStudents();
+  const classOptions = (classes ?? []).map((classRow) => ({
+    value: String(classRow.class_id),
+    label: `${classRow.class_name} (ID: ${classRow.class_id})`,
+    searchText: `${classRow.class_name} ${classRow.class_id}`,
+  }));
 
   return (
     <main>
@@ -37,16 +41,19 @@ async function TeacherContent() {
         <p><label>Full name: <input name="name" /></label></p>
         <p><label>Username (for login): <input name="username" /></label></p>
         <p><label>Password: <input name="password" type="password" /></label></p>
-        <p>
-          <label>Class:{" "}
-            <select name="classId">
-              <option value="">Choose a class</option>
-              {classes?.map((c) => (
-                <option key={c.class_id} value={c.class_id}>{c.class_name}</option>
-              ))}
-            </select>
-          </label>
-        </p>
+        <p><label>Phone (optional): <input name="phone" type="tel" autoComplete="tel" /></label></p>
+        <p><label>Email (optional): <input name="email" type="email" autoComplete="email" /></label></p>
+        <label>
+          Initial class:
+          <SearchableSelect
+            name="classId"
+            label="Initial class"
+            placeholder="Choose a class"
+            searchPlaceholder="Search classes by name or class ID"
+            options={classOptions}
+            required
+          />
+        </label>
         <button type="submit">Add student</button>
       </form>
 
@@ -56,16 +63,17 @@ async function TeacherContent() {
       <hr />
       <h2>3. Add a lesson video</h2>
       <form action={addVideo}>
-        <p>
-          <label>Class:{" "}
-            <select name="classId">
-              <option value="">Choose a class</option>
-              {classes?.map((c) => (
-                <option key={c.class_id} value={c.class_id}>{c.class_name}</option>
-              ))}
-            </select>
-          </label>
-        </p>
+        <label>
+          Class:
+          <SearchableSelect
+            name="classId"
+            label="Video class"
+            placeholder="Choose a class"
+            searchPlaceholder="Search classes by name or class ID"
+            options={classOptions}
+            required
+          />
+        </label>
         <p><label>Month: <input name="month" type="month" /></label></p>
         <p><label>Lesson name: <input name="lessonName" /></label></p>
         <p><label>YouTube link: <input name="link" type="url" /></label></p>

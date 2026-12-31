@@ -32,13 +32,35 @@ export async function addStudent(formData: FormData) {
   const name = String(formData.get("name") ?? "").trim();
   const username = String(formData.get("username") ?? "").trim().toLowerCase();
   const password = String(formData.get("password") ?? "");
+  const phone = String(formData.get("phone") ?? "").trim();
+  const email = String(formData.get("email") ?? "").trim().toLowerCase();
   const classId = Number(formData.get("classId"));
 
-  if (!name || !/^[a-z0-9._]+$/.test(username) || password.length < 8 || !classId) {
-    throw new Error("Fill every field. Password needs 8 or more characters.");
+  if (
+    !name ||
+    !/^[a-z0-9._]+$/.test(username) ||
+    password.length < 8 ||
+    !Number.isSafeInteger(classId) ||
+    classId < 1
+  ) {
+    throw new Error("Enter a name and username, choose a class, and use a password of at least 8 characters.");
+  }
+  if (phone && !/^\+?[0-9\s().-]{5,32}$/.test(phone)) {
+    throw new Error("Enter a valid phone number or leave it blank.");
+  }
+  if (email && (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) {
+    throw new Error("Enter a valid contact email or leave it blank.");
   }
 
   const admin = createAdminClient();
+  const { data: classRow, error: classError } = await admin
+    .from("classes")
+    .select("class_id")
+    .eq("class_id", classId)
+    .maybeSingle();
+  if (classError) throw new Error(classError.message);
+  if (!classRow) throw new Error("The selected class was not found.");
+
   const { data, error } = await admin.auth.admin.createUser({
     email: `${username}@odworks.example.com`,
     password,
@@ -52,7 +74,8 @@ export async function addStudent(formData: FormData) {
     if (profile.error) throw profile.error;
 
     const student = await admin.from("users")
-      .insert({ user_id: id, name }).select("student_id").single();
+      .insert({ user_id: id, name, phone: phone || null, email: email || null })
+      .select("student_id").single();
     if (student.error) throw student.error;
 
     const assigned = await admin.from("class_assignment")
