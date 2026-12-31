@@ -2,18 +2,26 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { requireRole } from "@/lib/auth";
 import { getStudentVideos } from "@/lib/student-videos";
+import { getStudentMarks } from "@/lib/student-marks";
 import { YouTubePlayer } from "./YouTubePlayer";
 
 async function StudentContent() {
   await connection();
   await requireRole("student");
-  const videos = await getStudentVideos();
+  const [videos, marks] = await Promise.all([getStudentVideos(), getStudentMarks()]);
   const videosByMonth = new Map<string, typeof videos>();
+  const marksByClass = new Map<number, typeof marks>();
 
   for (const video of videos) {
     const monthVideos = videosByMonth.get(video.month) ?? [];
     monthVideos.push(video);
     videosByMonth.set(video.month, monthVideos);
+  }
+
+  for (const mark of marks) {
+    const classMarks = marksByClass.get(mark.class_id) ?? [];
+    classMarks.push(mark);
+    marksByClass.set(mark.class_id, classMarks);
   }
 
   return (
@@ -44,6 +52,50 @@ async function StudentContent() {
           ))}
         </div>
       )}
+
+      <section className="mt-12" aria-labelledby="student-marks-heading">
+        <h2 id="student-marks-heading" className="font-display text-3xl font-medium">
+          My marks
+        </h2>
+        {marksByClass.size === 0 ? (
+          <p className="mt-4 text-muted">No marks have been added yet.</p>
+        ) : (
+          <div className="mt-6 space-y-8">
+            {[...marksByClass].map(([classId, classMarks]) => (
+              <section key={classId} aria-labelledby={`marks-class-${classId}`}>
+                <h3 id={`marks-class-${classId}`} className="font-display text-xl font-medium">
+                  {classMarks[0].class_name} (ID: {classId})
+                </h3>
+                <div className="mt-4 grid gap-6 sm:grid-cols-2">
+                  {(["paper", "exam"] as const).map((type) => {
+                    const typeMarks = classMarks.filter((mark) => mark.assessment_type === type);
+                    if (typeMarks.length === 0) return null;
+
+                    return (
+                      <section key={type} aria-labelledby={`marks-${classId}-${type}`}>
+                        <h4 id={`marks-${classId}-${type}`} className="mb-2 font-semibold capitalize">
+                          {type === "paper" ? "Papers" : "Exams"}
+                        </h4>
+                        <ul className="space-y-2">
+                          {typeMarks.map((mark) => (
+                            <li
+                              key={mark.id}
+                              className="flex items-center justify-between gap-4 rounded-lg border border-[#dbe2d6] bg-white px-4 py-3"
+                            >
+                              <span>{mark.assessment_name}</span>
+                              <strong className="shrink-0">{mark.score}/100</strong>
+                            </li>
+                          ))}
+                        </ul>
+                      </section>
+                    );
+                  })}
+                </div>
+              </section>
+            ))}
+          </div>
+        )}
+      </section>
     </main>
   );
 }

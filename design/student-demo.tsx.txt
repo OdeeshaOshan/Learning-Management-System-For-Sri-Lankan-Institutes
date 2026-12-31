@@ -1,0 +1,195 @@
+import { useEffect, useId, useState } from 'react'
+
+type IconName = 'book' | 'logout' | 'video' | 'marks' | 'calendar' | 'chevron' | 'play' | 'pause'
+
+function Icon({ name, size = 20 }: { name: IconName; size?: number }) {
+  const paths: Record<IconName, React.ReactNode> = {
+    book: <><path d="M12 6c-2.6-2.1-5.5-2.5-9-1.5v13c3.5-1 6.4-.6 9 1.5 2.6-2.1 5.5-2.5 9-1.5v-13c-3.5-1-6.4-.6-9 1.5Z"/><path d="M12 6v13"/></>,
+    logout: <><path d="M10 17v3H4V4h6v3M9 12h12m-4-4 4 4-4 4"/></>,
+    video: <><rect x="3" y="4.5" width="18" height="15" rx="3"/><path d="m10 9 5 3-5 3z"/></>,
+    marks: <><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 8h6m-6 4h6m-6 4h3"/></>,
+    calendar: <><rect x="3.5" y="5.5" width="17" height="15" rx="2"/><path d="M7.5 3.5v4m9-4v4m-13 3h17"/></>,
+    chevron: <path d="m6 9 6 6 6-6"/>,
+    play: <path fill="currentColor" stroke="none" d="M8 4.9a.9.9 0 0 0-1.4.8v12.6a.9.9 0 0 0 1.4.8l10-6.3a.9.9 0 0 0 0-1.6z"/>,
+    pause: <path fill="currentColor" stroke="none" d="M7 5h3v14H7zm7 0h3v14h-3z"/>,
+  }
+  return <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round">{paths[name]}</svg>
+}
+
+const lessons = [
+  { id: 'quadratics', title: 'Introduction to Quadratic Equations', month: '2027-01', duration: 1482, art: 'graph' },
+  { id: 'triangles', title: 'Angles and Triangles', month: '2027-01', duration: 1125, art: 'triangle' },
+  { id: 'linear', title: 'Solving Linear Equations', month: '2026-12', duration: 1240, art: 'line' },
+] as const
+
+type Lesson = typeof lessons[number]
+
+const marks = [
+  { name: 'Mathematics · Grade 9', Papers: [{ name: 'Algebra Practice Paper', score: 86 }], Exams: [{ name: 'Term 1 Mathematics Exam', score: 92 }] },
+  { name: 'Science · Grade 9', Papers: [{ name: 'Forces and Motion Paper', score: 78 }], Exams: [{ name: 'Term 1 Science Exam', score: 88 }] },
+]
+
+const months = ['2027-01', '2026-12', '2026-11']
+const monthFormatter = new Intl.DateTimeFormat('en', { month: 'long', year: 'numeric', timeZone: 'UTC' })
+const monthLabel = (month: string) => monthFormatter.format(new Date(`${month}-01T00:00:00Z`))
+const timeLabel = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`
+
+function Board({ art, playing, position }: { art: Lesson['art']; playing: boolean; position: number }) {
+  const id = useId()
+  const phase = position % 20 / 20
+  const x = (phase - 0.5) * 235
+  return (
+    <svg aria-hidden="true" viewBox="0 0 528 297" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 h-full w-full">
+      <defs>
+        <pattern id={id} width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" fill="none" stroke="#b0cabb" strokeOpacity=".15"/></pattern>
+        <radialGradient id={`${id}-light`} cx=".48" cy=".47" r=".75"><stop stopColor={art === 'triangle' ? '#264d3c' : '#224638'}/><stop offset="1" stopColor="#10271f"/></radialGradient>
+      </defs>
+      <rect width="528" height="297" fill={`url(#${id}-light)`}/>
+      <rect width="528" height="297" fill={`url(#${id})`}/>
+      {art === 'triangle' ? <g transform="translate(138 42)" fill="none" stroke="#9fc4a9" strokeWidth="1.6" strokeLinejoin="round">
+        <path d="M12 190 108 14l144 176Z" fill="#a6cbae" fillOpacity=".07"/>
+        <path d="M108 14v176" strokeDasharray="5 6" strokeOpacity=".54"/>
+        <path d="M108 173h17v17M37 190a25 25 0 0 0-12-22m203 22a24 24 0 0 1 8-18"/>
+        <g fill="#b8d2bf" stroke="none" fontSize="17" fontStyle="italic"><text x="101" y="3">A</text><text x="-4" y="209">B</text><text x="254" y="210">C</text><text x="37" y="175">α</text><text x="218" y="175">β</text></g>
+        {(playing || position > 0) && <circle cx={12 + phase * 240} cy="190" r="5" fill="#e5f5e5"/>}
+      </g> : <g transform="translate(267 148)" fill="none" strokeLinecap="round">
+        <path d="M-153 0H158m-6-5 6 5-6 5M0 105v-211m-5 6 5-6 5 6M-96-4v8m48-8v8m96-8v8m48-8v8M-4-48h8m-8 96h8" stroke="#779f88" strokeOpacity=".8" strokeWidth="1.25"/>
+        {art === 'graph' ? <path d="M-126-91Q0 227 126-91" stroke="#abd3b5" strokeWidth="2"/> : <path d="M-126 83 126-83" stroke="#abd3b5" strokeWidth="2"/>}
+        <g stroke="none" fill="#b8d2bf" fontStyle="italic" fontSize="17"><text x="166" y="6">x</text><text x="10" y="-101">y</text><text x="-191" y="-75">{art === 'graph' ? 'y = x²' : 'y = mx + c'}</text></g>
+        {(playing || position > 0) && <circle cx={x} cy={art === 'graph' ? 68 - 159 * (x / 126) ** 2 : -83 * x / 126} r="5" fill="#e5f5e5"/>}
+      </g>}
+    </svg>
+  )
+}
+
+function LessonCard({ lesson, active, onPlay }: { lesson: Lesson; active: boolean; onPlay: (id: string | null) => void }) {
+  const [position, setPosition] = useState(0)
+  const [speed, setSpeed] = useState(1)
+  const titleId = useId()
+  const { duration, title, art, id } = lesson
+  const finished = position >= duration
+  const playing = active && !finished
+
+  useEffect(() => {
+    if (!playing) return
+    const timer = window.setInterval(() => setPosition(value => Math.min(duration, value + speed / 5)), 200)
+    return () => window.clearInterval(timer)
+  }, [duration, playing, speed])
+
+  function toggle() {
+    if (finished) setPosition(0)
+    onPlay(playing ? null : id)
+  }
+
+  const action = playing ? 'Pause' : 'Play'
+
+  return (
+    <article aria-labelledby={titleId} className="min-w-0 rounded-2xl border border-line bg-white p-3 shadow-[0_2px_5px_#17271d05]">
+      <h3 id={titleId} className="px-1.5 pt-0.5 pb-3 text-base leading-6 font-bold sm:text-lg">{title}</h3>
+      <div className="relative isolate aspect-video overflow-hidden rounded-[10px] bg-[#18352a]">
+        <Board art={art} playing={playing} position={position}/>
+        <button type="button" onClick={toggle} aria-label={`${action} preview: ${title}`} className="group absolute inset-0 grid cursor-pointer place-items-center focus-visible:-outline-offset-4 focus-visible:outline-white">
+          <span className={`grid size-14 place-items-center rounded-full bg-white text-accent shadow-[0_2px_16px_#10271f55] transition-opacity group-focus-visible:opacity-100 group-hover:opacity-100 ${playing ? 'opacity-0' : ''}`}><Icon name={playing ? 'pause' : 'play'} size={25}/></span>
+        </button>
+        <span className="pointer-events-none absolute bottom-3 left-3 rounded-md border border-white/25 bg-[#142c23] px-2 py-1 text-xs font-bold text-white">Lesson preview</span>
+      </div>
+      <div className="mt-1 flex min-h-11 items-center gap-1 sm:gap-2">
+        <button type="button" onClick={toggle} aria-label={`${action}: ${title}`} className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-lg text-accent hover:bg-soft"><Icon name={playing ? 'pause' : 'play'}/></button>
+        <span className="shrink-0 text-sm text-muted tabular-nums">{timeLabel(position)} <span className="px-0.5">/</span> {timeLabel(duration)}</span>
+        <div className="relative ml-auto rounded-lg hover:bg-soft">
+          <select aria-label={`Playback speed: ${title}`} className="h-11 cursor-pointer appearance-none rounded-lg pr-7 pl-3 text-sm font-bold text-accent" value={speed} onChange={event => setSpeed(Number(event.target.value))}>
+            {[0.5, 0.75, 1, 1.25, 1.5, 2].map(rate => <option key={rate} value={rate}>{rate}×</option>)}
+          </select>
+          <span className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 text-accent"><Icon name="chevron" size={14}/></span>
+        </div>
+        <input aria-label={`Seek: ${title}`} aria-valuetext={`${timeLabel(position)} of ${timeLabel(duration)}`} type="range" min={0} max={duration} step="any" value={position} onChange={event => setPosition(Number(event.target.value))} className="h-11 w-[38%] min-w-0 shrink cursor-pointer accent-accent"/>
+      </div>
+    </article>
+  )
+}
+
+function SectionTitle({ id, icon, title, description }: { id: string; icon: 'video' | 'marks'; title: string; description: string }) {
+  return <div className="flex items-start gap-3.5">
+    <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-soft text-accent"><Icon name={icon} size={22}/></span>
+    <div><h2 id={id} className="text-[25px] leading-[1.15] font-extrabold tracking-[-0.035em] sm:text-[28px]">{title}</h2><p className="mt-1.5 text-sm leading-5 text-muted">{description}</p></div>
+  </div>
+}
+
+function Empty({ icon, title, description }: { icon: IconName; title: string; description: string }) {
+  return <div className="grid justify-items-center gap-2 rounded-2xl border border-dashed border-line bg-[#fafcf9] px-5 py-10 text-center"><span className="mb-1 grid size-11 place-items-center rounded-xl bg-soft text-accent"><Icon name={icon}/></span><p className="font-bold">{title}</p><p className="text-sm text-muted">{description}</p></div>
+}
+
+function MarkClass({ group }: { group: typeof marks[number] }) {
+  return <article className="overflow-hidden rounded-2xl border border-line">
+    <h3 className="border-b border-line bg-[#f7faf6] px-4 py-3.5 text-base font-bold sm:px-5">{group.name}</h3>
+    <div className="grid gap-4 px-4 py-4 sm:grid-cols-2 sm:gap-8 sm:px-5">
+      {(['Papers', 'Exams'] as const).map(category => <div key={category}>
+        <h4 className="mb-2 text-sm font-extrabold text-accent">{category}</h4>
+        {group[category].length ? <ul className="grid gap-3">{group[category].map(mark => <li key={mark.name}>
+          <div className="flex items-baseline justify-between gap-2 text-sm"><span>{mark.name}</span><span className="shrink-0 font-extrabold tabular-nums">{mark.score}<span className="font-medium text-muted"> / 100</span></span></div>
+          <div role="progressbar" aria-label={`${mark.name} score`} aria-valuenow={mark.score} className="mt-2 h-1.5 overflow-hidden rounded-full bg-soft"><div className="h-full rounded-full bg-accent" style={{ width: `${mark.score}%` }}/></div>
+        </li>)}</ul> : <p className="text-sm text-muted">No {category.toLowerCase()} yet.</p>}
+      </div>)}
+    </div>
+  </article>
+}
+
+export default function App() {
+  const [month, setMonth] = useState(months[0])
+  const [loading, setLoading] = useState(false)
+  const [active, setActive] = useState<string | null>(null)
+  const [loggedOut, setLoggedOut] = useState(false)
+  const visibleMonths = month === 'all' ? months.filter(key => lessons.some(lesson => lesson.month === key)) : [month]
+  const isEmpty = !lessons.some(lesson => visibleMonths.includes(lesson.month))
+
+  useEffect(() => {
+    if (!loading) return
+    const timer = window.setTimeout(() => setLoading(false), 350)
+    return () => window.clearTimeout(timer)
+  }, [month, loading])
+
+  return (
+    <>
+      <header className="border-b border-line bg-white">
+        <div className="mx-auto flex min-h-[72px] max-w-[1152px] items-center justify-between gap-3 px-5 sm:px-8">
+          <div className="flex items-center gap-2.5"><span className="grid size-9 place-items-center rounded-[10px] bg-accent text-white"><Icon name="book" size={21}/></span><span className="text-[22px] leading-none font-extrabold tracking-[-0.055em]">ODworks</span></div>
+          {!loggedOut && <button type="button" onClick={() => { setActive(null); setLoggedOut(true) }} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-[10px] border border-line px-3.5 text-sm font-bold text-accent hover:bg-soft"><Icon name="logout" size={17}/>Log out</button>}
+        </div>
+      </header>
+      {loggedOut ? <main className="mx-auto max-w-lg px-5 py-14 text-center"><Empty icon="book" title="You’re logged out" description="You’ve left the demo dashboard for this session."/><button autoFocus type="button" onClick={() => { setMonth(months[0]); setLoggedOut(false) }} className="mt-5 min-h-11 cursor-pointer rounded-lg bg-accent px-4 text-sm font-bold text-white">Return to demo</button></main> :
+        <main className="mx-auto max-w-[1152px] px-5 pt-6 pb-14 sm:px-8 sm:pt-8 sm:pb-20">
+          <section aria-labelledby="welcome" className="rounded-2xl border border-line bg-[#f1f6ef] px-5 py-6 sm:px-8 sm:py-7">
+            <p className="text-sm font-extrabold tracking-[0.095em] text-accent uppercase">Student dashboard</p>
+            <h1 id="welcome" className="mt-1.5 text-[32px] leading-[1.12] font-extrabold tracking-[-0.05em] sm:text-[42px]">Welcome back, Aanya!</h1>
+            <p className="mt-2.5 text-sm leading-5 text-muted sm:text-base">Your lessons and marks, all in one place.</p>
+          </section>
+          <section aria-labelledby="lessons-heading" className="mt-8 sm:mt-9">
+            <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
+              <SectionTitle id="lessons-heading" icon="video" title="My lessons" description="Watch and revisit your class lessons."/>
+              <div className="relative w-full sm:w-auto">
+                <span className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-accent"><Icon name="calendar" size={18}/></span>
+                <select aria-label="Lesson month" value={month} onChange={event => { setMonth(event.target.value); setActive(null); setLoading(true) }} className="h-11 w-full min-w-[174px] cursor-pointer appearance-none rounded-[10px] border border-line bg-white pr-9 pl-10 text-sm font-bold text-ink hover:bg-soft">
+                  {months.map(key => <option key={key} value={key}>{monthLabel(key)}</option>)}<option value="all">All months</option>
+                </select>
+                <span className="pointer-events-none absolute top-1/2 right-3.5 -translate-y-1/2 text-accent"><Icon name="chevron" size={16}/></span>
+              </div>
+            </div>
+            <div aria-busy={loading} className="mt-5 border-t border-line pt-4">
+              {loading ? <div role="status" className="flex min-h-36 items-center justify-center gap-3 rounded-2xl border border-line text-sm font-bold text-accent"><span aria-hidden="true" className="size-5 animate-spin rounded-full border-2 border-line border-t-accent"/>Loading lessons…</div> :
+                isEmpty ? <><h3 className="mb-3 text-base font-extrabold">{monthLabel(month)}</h3><Empty icon="video" title="No lessons this month" description="Try another month to find your class lessons."/></> :
+                <div className="space-y-6">{visibleMonths.map(key => <div key={key}>
+                  <h3 className="mb-3 text-base font-extrabold">{monthLabel(key)}</h3>
+                  <div className="grid gap-4 md:grid-cols-2 sm:gap-5">{lessons.filter(lesson => lesson.month === key).map(lesson => <LessonCard key={lesson.id} lesson={lesson} active={active === lesson.id} onPlay={setActive}/>)}</div>
+                </div>)}</div>}
+            </div>
+          </section>
+          <section aria-labelledby="marks-heading" className="mt-9 sm:mt-10">
+            <SectionTitle id="marks-heading" icon="marks" title="My marks" description="See your paper and exam results by class."/>
+            <div className="mt-5 grid gap-4">
+              {marks.length ? marks.map(group => <MarkClass key={group.name} group={group}/>) : <Empty icon="marks" title="No marks yet" description="Your paper and exam marks will show up here when they’re ready."/>}
+            </div>
+          </section>
+        </main>}
+    </>
+  )
+}

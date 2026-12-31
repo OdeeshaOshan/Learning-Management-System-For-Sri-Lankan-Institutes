@@ -98,20 +98,40 @@ export async function addVideo(formData: FormData) {
   await requireRole("teacher");
 
   const classId = Number(formData.get("classId"));
-  const month = String(formData.get("month") ?? "");
+  const month = String(formData.get("month") ?? "").trim();
   const lessonName = String(formData.get("lessonName") ?? "").trim();
   const link = String(formData.get("link") ?? "").trim();
+  const allow_paid = formData.get("allow_paid") === "true";
+  const allow_late = formData.get("allow_late") === "true";
+  const allow_unpaid = formData.get("allow_unpaid") === "true";
+  const allow_free_card = formData.get("allow_free_card") === "true";
 
   const isYouTube = /^https:\/\/(www\.youtube\.com|youtu\.be)\//.test(link);
-  if (!classId || !month || !lessonName || !isYouTube) {
-    throw new Error("Fill every field with a valid YouTube link.");
+  if (
+    !Number.isSafeInteger(classId) ||
+    classId < 1 ||
+    !/^\d{4}-(0[1-9]|1[0-2])$/.test(month) ||
+    !lessonName ||
+    !isYouTube
+  ) {
+    throw new Error("Choose a class and month, enter a lesson name, and provide a valid YouTube link.");
   }
 
   const supabase = await createClient();
   const { error } = await supabase
     .from("class_videos")
-    .insert({ class_id: classId, month, lesson_name: lessonName, link });
+    .insert({
+      class_id: classId,
+      month,
+      lesson_name: lessonName,
+      link,
+      allow_paid,
+      allow_late,
+      allow_unpaid,
+      allow_free_card,
+    });
   if (error) throw new Error(error.message);
 
   revalidatePath("/teacher");
+  revalidatePath("/student");
 }

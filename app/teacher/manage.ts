@@ -79,17 +79,21 @@ export async function deleteClass(f: FormData) {
   if (classError) throw new Error(classError.message);
   if (!classRow) throw new Error("The selected class was not found.");
 
-  const [assignments, videos] = await Promise.all([
+  const [assignments, videos, marks] = await Promise.all([
     supabase.from("class_assignment")
       .select("id", { count: "exact", head: true })
       .eq("class_id", classId),
     supabase.from("class_videos")
       .select("id", { count: "exact", head: true })
       .eq("class_id", classId),
+    supabase.from("student_marks")
+      .select("id", { count: "exact", head: true })
+      .eq("class_id", classId),
   ]);
   if (assignments.error) throw new Error(assignments.error.message);
   if (videos.error) throw new Error(videos.error.message);
-  if (assignments.count === null || videos.count === null) {
+  if (marks.error) throw new Error(marks.error.message);
+  if (assignments.count === null || videos.count === null || marks.count === null) {
     throw new Error("Could not verify whether the class is empty.");
   }
   if (assignments.count > 0) {
@@ -97,6 +101,9 @@ export async function deleteClass(f: FormData) {
   }
   if (videos.count > 0) {
     throw new Error("Remove all lesson videos before deleting this class.");
+  }
+  if (marks.count > 0) {
+    throw new Error("Remove all student marks before deleting this class.");
   }
 
   const { data, error } = await supabase
@@ -106,7 +113,7 @@ export async function deleteClass(f: FormData) {
     .select("class_id")
     .maybeSingle();
   if (error?.code === "23503") {
-    throw new Error("The class still has students or lesson videos.");
+    throw new Error("The class still has students, lesson videos, or marks.");
   }
   if (error) throw new Error(error.message);
   if (!data) throw new Error("The selected class was not found.");
@@ -170,28 +177,211 @@ export async function removeEnrollment(f: FormData) {
   revalidatePath("/teacher");
 }
 
+export async function saveMonthlyPayment(f: FormData) {
+  await requireRole("teacher");
+  const assignmentId = positiveInteger(text(f, "assignmentId"), "enrollment");
+  const month = text(f, "month");
+  const status = text(f, "status");
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) {
+    throw new Error("Choose a valid month.");
+  }
+  if (status !== "paid" && status !== "late" && status !== "unpaid") {
+    throw new Error("Choose paid, late, or unpaid.");
+  }
+
+  const supabase = await createClient();
+  const { data: assignment, error: assignmentError } = await supabase
+    .from("class_assignment")
+    .select("id")
+    .eq("id", assignmentId)
+    .maybeSingle();
+  if (assignmentError) throw new Error(assignmentError.message);
+  if (!assignment) throw new Error("The selected class enrollment was not found.");
+
+  const { error } = await supabase
+    .from("enrollment_payments")
+    .upsert(
+      { assignment_id: assignmentId, month, status },
+      { onConflict: "assignment_id,month" },
+    );
+  if (error) throw new Error(error.message);
+
+  revalidatePath("/teacher");
+  revalidatePath("/student");
+}
+
+export async function setEnrollmentFreeCard(f: FormData) {
+  await requireRole("teacher");
+  const assignmentId = positiveInteger(text(f, "assignmentId"), "enrollment");
+  const value = text(f, "isFreeCard");
+  if (value !== "true" && value !== "false") {
+    throw new Error("Choose whether the enrollment has a free card.");
+  }
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("class_assignment")
+    .update({ is_free_card: value === "true" })
+    .eq("id", assignmentId)
+    .select("id")
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  if (!data) throw new Error("The selected class enrollment was not found.");
+
+  revalidatePath("/teacher");
+  revalidatePath("/student");
+}
+
+function assessmentType(value: string): "paper" | "exam" {
+  if (value !== "paper" && value !== "exam") {
+    throw new Error("Choose Paper or Exam.");
+  }
+  return value;
+}
+
+function markScore(value: string) {
+  const score = Number(value);
+  if (!value || !Number.isInteger(score) || score < 0 || score > 100) {
+    throw new Error("Enter a whole-number mark from 0 to 100.");
+  }
+  return score;
+}
+
+function assessmentName(value: string) {
+  const name = value.trim();
+  if (!name) throw new Error("Enter an assessment name.");
+  return name;
+}
+
+export async function addMark(f: FormData) {
+  await requireRole("teacher");
+  const assignmentId = positiveInteger(text(f, "assignmentId"), "enrollment");
+  const type = assessmentType(text(f, "assessmentType"));
+  const name = assessmentName(text(f, "assessmentName"));
+  const score = markScore(text(f, "score"));
+  const supabase = await createClient();
+
+  const { data: assignment, error: assignmentError } = await supabase
+    .from("class_assignment")
+    .select("student_id, class_id")
+    .eq("id", assignmentId)
+    .maybeSingle();
+  if (assignmentError) throw new Error(assignmentError.message);
+  if (!assignment) throw new Error("The selected class enrollment was not found.");
+
+  const { data: student, error: studentError } = await supabase
+    .from("users")
+    .select("user_id")
+    .eq("student_id", assignment.student_id)
+    .maybeSingle();
+  if (studentError) throw new Error(studentError.message);
+  if (!student?.user_id) throw new Error("The selected enrollment is not linked to a student account.");
+
+  const { data: profile, error: profileError } = await supabase
+    .from("profiles")
+    .select("role")
+    .eq("id", student.user_id)
+    .maybeSingle();
+  if (profileError) throw new Error(profileError.message);
+  if (profile?.role !== "student") throw new Error("Marks can only be added for student accounts.");
+
+  const { error } = await supabase.from("student_marks").insert({
+    student_id: assignment.student_id,
+    class_id: assignment.class_id,
+    assessment_type: type,
+    assessment_name: name,
+    score,
+  });
+  if (error?.code === "23505") {
+    throw new Error("A mark with this name and type already exists for this student in this class.");
+  }
+  if (error) throw new Error(error.message);
+
+  revalidatePath("/teacher");
+  revalidatePath("/student");
+}
+
+export async function updateMark(f: FormData) {
+  await requireRole("teacher");
+  const id = positiveInteger(text(f, "id"), "mark");
+  const type = assessmentType(text(f, "assessmentType"));
+  const name = assessmentName(text(f, "assessmentName"));
+  const score = markScore(text(f, "score"));
+  const supabase = await createClient();
+
+  const { data, error } = await supabase
+    .from("student_marks")
+    .update({ assessment_type: type, assessment_name: name, score })
+    .eq("id", id)
+    .select("id")
+    .maybeSingle();
+  if (error?.code === "23505") {
+    throw new Error("A mark with this name and type already exists for this student in this class.");
+  }
+  if (error) throw new Error(error.message);
+  if (!data) throw new Error("The selected mark was not found.");
+
+  revalidatePath("/teacher");
+  revalidatePath("/student");
+}
+
+export async function deleteMark(f: FormData) {
+  await requireRole("teacher");
+  const id = positiveInteger(text(f, "id"), "mark");
+  const supabase = await createClient();
+
+  const { data, error } = await supabase
+    .from("student_marks")
+    .delete()
+    .eq("id", id)
+    .select("id")
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  if (!data) throw new Error("The selected mark was not found.");
+
+  revalidatePath("/teacher");
+  revalidatePath("/student");
+}
+
 export async function updateVideo(f: FormData) {
   await requireRole("teacher");
+  const id = positiveInteger(text(f, "id"), "video");
   const lesson_name = text(f, "lessonName");
   const month = text(f, "month");
   const link = text(f, "link");
-  if (!lesson_name || !month || !/^https:\/\/(www\.youtube\.com|youtu\.be)\//.test(link)) {
+  const allow_paid = f.get("allow_paid") === "true";
+  const allow_late = f.get("allow_late") === "true";
+  const allow_unpaid = f.get("allow_unpaid") === "true";
+  const allow_free_card = f.get("allow_free_card") === "true";
+  if (
+    !lesson_name ||
+    !/^\d{4}-(0[1-9]|1[0-2])$/.test(month) ||
+    !/^https:\/\/(www\.youtube\.com|youtu\.be)\//.test(link)
+  ) {
     throw new Error("Check the video details.");
   }
   const supabase = await createClient();
-  const { error } = await supabase.from("class_videos")
-    .update({ lesson_name, month, link }).eq("id", Number(f.get("id")));
+  const { data, error } = await supabase.from("class_videos")
+    .update({ lesson_name, month, link, allow_paid, allow_late, allow_unpaid, allow_free_card })
+    .eq("id", id)
+    .select("id")
+    .maybeSingle();
   if (error) throw new Error(error.message);
+  if (!data) throw new Error("The selected video was not found.");
   revalidatePath("/teacher");
+  revalidatePath("/student");
 }
 
 export async function deleteVideo(f: FormData) {
   await requireRole("teacher");
+  const id = positiveInteger(text(f, "id"), "video");
   const supabase = await createClient();
-  const { error } = await supabase.from("class_videos")
-    .delete().eq("id", Number(f.get("id")));
+  const { data, error } = await supabase.from("class_videos")
+    .delete().eq("id", id).select("id").maybeSingle();
   if (error) throw new Error(error.message);
+  if (!data) throw new Error("The selected video was not found.");
   revalidatePath("/teacher");
+  revalidatePath("/student");
 }
 
 // Stops a teacher changing an admin or another teacher
