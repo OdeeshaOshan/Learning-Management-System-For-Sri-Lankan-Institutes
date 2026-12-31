@@ -38,8 +38,8 @@ export default function App() {
   
 
   return (
-    <main className="grid w-full flex-1 min-h-dvh max-w-[1920px] bg-paper p-3 text-ink sm:p-5 lg:grid-cols-[minmax(0,0.96fr)_minmax(0,1.04fr)]">
-      <section aria-label="About Canopy" className="relative isolate flex min-h-[395px] flex-col justify-between overflow-hidden rounded-[22px] bg-[#122d21] p-7 text-white sm:p-10 lg:min-h-[calc(100dvh-40px)] xl:p-[52px]">
+    <main className="grid w-full flex-1 min-h-svh bg-paper p-3 text-ink sm:p-5 lg:grid-cols-[minmax(0,0.96fr)_minmax(0,1.04fr)]">
+      <section aria-label="About Canopy" className="relative isolate flex min-h-[clamp(300px,52svh,395px)] flex-col justify-between overflow-hidden rounded-[22px] bg-[#122d21] p-7 text-white sm:p-10 lg:min-h-[calc(100svh-40px)] xl:p-[52px]">
         {!imageFailed && <img src="/forest.webp" alt="" fetchPriority="high" onError={() => setImageFailed(true)} className="absolute inset-0 -z-20 h-full w-full object-cover object-[center_54%]" />}
         <div className="pointer-events-none absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgba(6,27,18,0.56),transparent_36%,rgba(5,23,15,0.7)_67%,rgba(5,23,15,0.94))]" />
         <div className="flex items-center gap-3">
@@ -65,7 +65,7 @@ export default function App() {
         <header className="flex justify-end pt-3 lg:pt-4">
           <button type="button" onClick={() => openPanel('help')} className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-[#cdd6c9] px-4 text-sm font-semibold text-pine hover:bg-[#e9efe2]"><Icon name="help" size={18} /> Need help?</button>
         </header>
-        <div className="flex grow items-center justify-center py-12 lg:py-8">
+        <div className="flex grow items-center justify-center py-8 sm:py-12 lg:py-8">
           <div className="w-full max-w-[416px]">
             <span className="mb-6 grid size-[54px] place-items-center rounded-2xl border border-[#d4e2cb] bg-[#e7efdd] text-pine"><Icon name="sprout" size={25} /></span>
             <h1 id="login-heading" className="font-display text-[clamp(2.65rem,4vw,3.75rem)] leading-none font-medium tracking-[-0.055em]">Welcome back</h1>
