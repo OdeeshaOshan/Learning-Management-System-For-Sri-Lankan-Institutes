@@ -44,6 +44,76 @@ async function getStudentId(
   return student.student_id;
 }
 
+export async function updateClass(f: FormData) {
+  await requireRole("teacher");
+  const classId = positiveInteger(text(f, "classId"), "class");
+  const className = text(f, "className");
+  if (!className) throw new Error("Enter a class name.");
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("classes")
+    .update({ class_name: className })
+    .eq("class_id", classId)
+    .select("class_id")
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  if (!data) throw new Error("The selected class was not found.");
+
+  revalidatePath("/teacher");
+}
+
+export async function deleteClass(f: FormData) {
+  await requireRole("teacher");
+  const classId = positiveInteger(text(f, "classId"), "class");
+  if (text(f, "confirmation") !== "delete") {
+    throw new Error("Confirm the class deletion before continuing.");
+  }
+
+  const supabase = await createClient();
+  const { data: classRow, error: classError } = await supabase
+    .from("classes")
+    .select("class_id")
+    .eq("class_id", classId)
+    .maybeSingle();
+  if (classError) throw new Error(classError.message);
+  if (!classRow) throw new Error("The selected class was not found.");
+
+  const [assignments, videos] = await Promise.all([
+    supabase.from("class_assignment")
+      .select("id", { count: "exact", head: true })
+      .eq("class_id", classId),
+    supabase.from("class_videos")
+      .select("id", { count: "exact", head: true })
+      .eq("class_id", classId),
+  ]);
+  if (assignments.error) throw new Error(assignments.error.message);
+  if (videos.error) throw new Error(videos.error.message);
+  if (assignments.count === null || videos.count === null) {
+    throw new Error("Could not verify whether the class is empty.");
+  }
+  if (assignments.count > 0) {
+    throw new Error("Remove all student enrollments before deleting this class.");
+  }
+  if (videos.count > 0) {
+    throw new Error("Remove all lesson videos before deleting this class.");
+  }
+
+  const { data, error } = await supabase
+    .from("classes")
+    .delete()
+    .eq("class_id", classId)
+    .select("class_id")
+    .maybeSingle();
+  if (error?.code === "23503") {
+    throw new Error("The class still has students or lesson videos.");
+  }
+  if (error) throw new Error(error.message);
+  if (!data) throw new Error("The selected class was not found.");
+
+  revalidatePath("/teacher");
+}
+
 export async function addEnrollment(f: FormData) {
   await requireRole("teacher");
   const userId = text(f, "userId");

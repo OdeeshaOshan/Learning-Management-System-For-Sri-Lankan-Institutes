@@ -6,7 +6,7 @@ import { addStudent } from "./actions"
 import { connection } from "next/server";
 import { getClasses } from "@/lib/classes";
 import { addVideo } from "./actions";
-import { StudentList, VideoList } from "./Lists";
+import { ClassList, StudentList, VideoList } from "./Lists";
 import { SearchableSelect } from "./SearchableSelect";
 
 
@@ -34,6 +34,8 @@ async function TeacherContent() {
         <p><label>Class name: <input name="className" placeholder="Grade 10 Maths" /></label></p>
         <button type="submit">Create class</button>
       </form>
+
+      <ClassList />
 
       <hr />
       <h2>2. Add a student</h2>

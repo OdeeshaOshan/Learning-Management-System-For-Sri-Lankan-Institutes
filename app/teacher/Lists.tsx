@@ -3,9 +3,11 @@ import { requireRole } from "@/lib/auth";
 import { getClasses } from "@/lib/classes";
 import {
   addEnrollment,
+  deleteClass,
   deleteStudent,
   deleteVideo,
   removeEnrollment,
+  updateClass,
   updateStudent,
   updateVideo,
 } from "./manage";
@@ -164,6 +166,46 @@ export async function StudentList() {
             </li>
           );
         })}
+      </ul>
+    </section>
+  );
+}
+
+export async function ClassList() {
+  await requireRole("teacher");
+  const classes = await getClasses();
+
+  return (
+    <section>
+      <h3>Manage classes</h3>
+      <ul>
+        {classes.map((classRow) => (
+          <li key={classRow.class_id}>
+            {classRow.class_name} (ID: {classRow.class_id})
+            <details>
+              <summary>Edit class</summary>
+              <form action={updateClass}>
+                <input type="hidden" name="classId" value={classRow.class_id} />
+                <label>
+                  Class name:{" "}
+                  <input name="className" defaultValue={classRow.class_name} required />
+                </label>
+                <button>Save class</button>
+              </form>
+            </details>
+            <details>
+              <summary>Delete class</summary>
+              <p>
+                Confirm deletion. Classes with student enrollments or lesson videos cannot be deleted.
+              </p>
+              <form action={deleteClass}>
+                <input type="hidden" name="classId" value={classRow.class_id} />
+                <input type="hidden" name="confirmation" value="delete" />
+                <button>Confirm class deletion</button>
+              </form>
+            </details>
+          </li>
+        ))}
       </ul>
     </section>
   );

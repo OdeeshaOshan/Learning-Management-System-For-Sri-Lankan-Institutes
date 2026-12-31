@@ -12,7 +12,7 @@ export async function createClass(formData: FormData) {
     await requireRole("teacher");
 
     const class_name = String(formData.get("className") ?? "").trim();
-    if (!class_name) return;
+    if (!class_name) throw new Error("Enter a class name.");
 
     const supabase = await createClient();
     const { error } = await supabase
@@ -21,6 +21,7 @@ export async function createClass(formData: FormData) {
 
     if (error) throw new Error(error.message);
 
+    revalidatePath("/teacher");
 }
 
 
