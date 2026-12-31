@@ -1,0 +1,428 @@
+'use client'
+
+import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { emptyData, formatMonth, getMonth, groups, paymentGroup, statuses, type ClassRow, type DashboardData, type Group, type MarkRow, type PaymentRow, type Status, type StudentRow, type VideoRow } from '@/lib/odworks'
+
+const navigation = [['Overview', 'grid'], ['Classes', 'layers'], ['Students', 'users'], ['Payments', 'wallet'], ['Videos', 'video'], ['Marks', 'marks']] as const
+type Section = typeof navigation[number][0]
+type Glyph = typeof navigation[number][1] | 'book' | 'logout' | 'login' | 'clock' | 'alert' | 'calendar' | 'arrow' | 'plus' | 'search' | 'close' | 'chevron' | 'edit' | 'trash' | 'check'
+const paths: Record<Glyph, string> = {
+  grid: 'M3.5 3.5h6v6h-6zM14.5 3.5h6v6h-6zM3.5 14.5h6v6h-6zM14.5 14.5h6v6h-6z',
+  layers: 'm12 3 9 5-9 5-9-5 9-5ZM3 12l9 5 9-5M3 16l9 5 9-5',
+  users: 'M15.5 21v-2a4 4 0 0 0-4-4h-5a4 4 0 0 0-4 4v2m19 0v-2a4 4 0 0 0-3-3.87M9 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm7 0a4 4 0 0 1 0 8',
+  wallet: 'M20 8V6a2 2 0 0 0-2-2H6a3 3 0 0 0 0 6h14a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H6a3 3 0 0 1-3-3V7m19 6h-5a1.5 1.5 0 0 0 0 3h5',
+  video: 'M6 4.5h12a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3v-9a3 3 0 0 1 3-3ZM10 9l5 3-5 3z',
+  marks: 'M7 3.5h10a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2ZM9 8h6m-6 4h6m-6 4h3',
+  book: 'M12 6c-2.6-2.1-5.5-2.5-9-1.5v13c3.5-1 6.4-.6 9 1.5 2.6-2.1 5.5-2.5 9-1.5v-13c-3.5-1-6.4-.6-9 1.5ZM12 6v13',
+  logout: 'M10 17v3H4V4h6v3M9 12h12m-4-4 4 4-4 4',
+  login: 'M14 17v3h6V4h-6v3M3 12h12m-4-4 4 4-4 4',
+  clock: 'M12 7v5l3 2m6-2a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z',
+  alert: 'M12 8v5m0 3v.1m9-4.1a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z',
+  calendar: 'M5 5.5h14a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-11a2 2 0 0 1 2-2ZM7.5 3.5v4m9-4v4M3 10.5h18',
+  arrow: 'M4 12h15m-6-6 6 6-6 6',
+  plus: 'M5 12h14m-7-7v14',
+  search: 'M15.5 15.5 21 21m-3.5-10.5a7 7 0 1 1-14 0 7 7 0 0 1 14 0Z',
+  close: 'm6 6 12 12M18 6 6 18',
+  chevron: 'm6 9 6 6 6-6',
+  edit: 'm14 6 4 4M4 20l4-.8L20 7.3a2.8 2.8 0 0 0-4-4L4.8 15.2 4 20Z',
+  trash: 'M4 7h16m-14 0 1 13h10l1-13m-8 4v5m4-5v5M9 7V4h6v3',
+  check: 'm5 12 4 4L19 6',
+}
+function Icon({ name, size = 20 }: { name: Glyph; size?: number }) {
+  return <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" className="shrink-0"><path d={paths[name]}/></svg>
+}
+
+const primary = 'inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-[10px] bg-accent px-4 text-sm font-extrabold text-white hover:bg-[#193f2c] disabled:cursor-wait'
+const outline = 'inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-[10px] border border-line bg-white px-3.5 text-sm font-extrabold text-accent hover:bg-soft'
+const textButton = 'inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg px-2.5 text-sm font-extrabold text-accent hover:bg-soft'
+const input = 'min-h-11 w-full min-w-0 rounded-[10px] border border-line bg-white px-3 py-2 text-sm text-ink placeholder:text-muted'
+const panel = 'min-w-0 rounded-2xl border border-line bg-white shadow-[0_2px_5px_#17271d04]'
+const labelClass = 'text-sm font-extrabold text-ink'
+const badgeColors: Record<Group, string> = {
+  Paid: 'bg-[#edf4eb] text-accent', Late: 'bg-[#fff3db] text-[#754800]',
+  Unpaid: 'bg-[#faece8] text-[#843c31]', 'Free card': 'bg-[#edf1ed] text-[#3e594b]',
+}
+
+function Badge({ value }: { value: Group }) {
+  return <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-extrabold ${badgeColors[value]}`}><span className="size-1.5 rounded-full bg-current"/>{value}</span>
+}
+
+function Empty({ icon, title, children }: { icon: Glyph; title: string; children: ReactNode }) {
+  return <div className="grid min-h-48 justify-items-center content-center gap-2 px-5 py-8 text-center"><span className="mb-1 grid size-11 place-items-center rounded-xl bg-soft text-accent"><Icon name={icon}/></span><p className="font-extrabold">{title}</p><p className="max-w-xs text-sm leading-6 text-muted">{children}</p></div>
+}
+
+function Heading({ title, detail, action }: { title: Section; detail: string; action?: ReactNode }) {
+  return <div className="mb-6 flex flex-wrap items-end justify-between gap-4"><div><p className="mb-2 text-sm font-extrabold tracking-[0.09em] text-accent uppercase">Teacher dashboard</p><h1 className="text-[34px] leading-[1.1] font-extrabold tracking-[-0.05em] sm:text-[42px]">{title}</h1><p className="mt-2 text-sm leading-6 text-muted sm:text-base">{detail}</p></div>{action}</div>
+}
+
+function Field({ title, children }: { title: string; children: ReactNode }) {
+  return <label className="grid gap-1.5"><span className={labelClass}>{title}</span>{children}</label>
+}
+
+type Option = { id: string; label: string; detail?: string }
+function Picker({ title, options, value, onChange, placeholder, clear }: { title: string; options: Option[]; value: string; onChange: (id: string) => void; placeholder: string; clear?: string }) {
+  const [open, setOpen] = useState(false)
+  const [search, setSearch] = useState('')
+  const id = useId()
+  const trigger = useRef<HTMLButtonElement>(null)
+  const selected = options.find(option => option.id === value)
+  const list = options.filter(option => `${option.label} ${option.detail ?? ''}`.toLowerCase().includes(search.trim().toLowerCase()))
+  function choose(value: string) { onChange(value); setOpen(false); trigger.current?.focus() }
+  return <div className="relative grid min-w-0 gap-1.5" onKeyDown={event => { if (event.key === 'Escape' && open) { event.stopPropagation(); event.preventDefault(); setOpen(false); trigger.current?.focus() } }} onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false) }}>
+    <span id={`${id}-label`} className={labelClass}>{title}</span>
+    <button type="button" ref={trigger} aria-labelledby={`${id}-label ${id}-value`} aria-expanded={open} aria-controls={open ? `${id}-choices` : undefined} onClick={() => { setSearch(''); setOpen(!open) }} className={`${input} flex cursor-pointer items-center justify-between gap-2 text-left hover:bg-soft`}><span id={`${id}-value`} className="truncate">{selected?.label ?? placeholder}</span><Icon name="chevron" size={16}/></button>
+    {open && <div id={`${id}-choices`} className="absolute top-full right-0 left-0 z-20 mt-1 rounded-xl border border-line bg-white p-2 shadow-[0_8px_24px_#17271d20]">
+      <input autoFocus aria-label={`Search ${title.toLowerCase()}`} value={search} onChange={event => setSearch(event.target.value)} placeholder="Search…" className={input}/>
+      <ul className="mt-1 max-h-52 overflow-auto" aria-label={`${title} results`}>
+        {clear && !search && <li><button type="button" onClick={() => choose('')} className="min-h-11 w-full cursor-pointer rounded-lg px-2 text-left text-sm font-bold hover:bg-soft">{clear}</button></li>}
+        {list.map(option => <li key={option.id}><button type="button" aria-pressed={value === option.id} onClick={() => choose(option.id)} className="grid min-h-11 w-full cursor-pointer content-center rounded-lg px-2 py-1.5 text-left text-sm hover:bg-soft"><span className="font-bold">{option.label}</span>{option.detail && <span className="text-muted">{option.detail}</span>}</button></li>)}
+        {!list.length && <li className="p-2 text-sm text-muted">No matches.</li>}
+      </ul>
+    </div>}
+  </div>
+}
+
+function Sheet({ title, detail, children, close, centered }: { title: string; detail?: string; children: ReactNode; close: () => void; centered?: boolean }) {
+  const ref = useRef<HTMLDialogElement>(null)
+  const titleId = useId()
+  useEffect(() => {
+    const dialog = ref.current
+    if (!dialog) return
+    const previous = document.activeElement as HTMLElement | null
+    const oldOverflow = document.body.style.overflow
+    dialog.showModal()
+    document.body.style.overflow = 'hidden'
+    return () => { dialog.close(); document.body.style.overflow = oldOverflow; previous?.focus() }
+  }, [])
+  return <dialog ref={ref} aria-labelledby={titleId} onCancel={event => { event.preventDefault(); close() }} onClick={event => { if (event.target === event.currentTarget) close() }} className={`fixed max-h-none max-w-none overflow-visible bg-transparent text-ink backdrop:bg-[#14291e66] ${centered ? 'inset-0 m-auto w-[calc(100%-2rem)] sm:w-[450px]' : 'inset-y-0 right-0 left-auto m-0 h-dvh w-full sm:w-[480px]'}`}>
+    <div className={`flex flex-col overflow-hidden bg-white shadow-[0_16px_50px_#17271d30] ${centered ? 'max-h-[calc(100dvh-2rem)] rounded-2xl' : 'h-full'}`}>
+      <div className="flex items-start justify-between gap-3 border-b border-line px-5 py-5 sm:px-6">
+        <div><h2 id={titleId} className="text-2xl leading-tight font-extrabold tracking-[-0.035em]">{title}</h2>{detail && <p className="mt-1.5 text-sm leading-6 text-muted">{detail}</p>}</div>
+        <button type="button" onClick={close} aria-label="Close dialog" className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-lg text-accent hover:bg-soft"><Icon name="close"/></button>
+      </div>
+      {children}
+    </div>
+  </dialog>
+}
+
+type Drawer =
+  | { type: 'login' }
+  | { type: 'class'; row?: ClassRow }
+  | { type: 'student'; row?: StudentRow }
+  | { type: 'password' | 'enroll' | 'unenroll'; row: StudentRow }
+  | { type: 'video'; row?: VideoRow }
+  | { type: 'mark'; row?: MarkRow }
+  | { type: 'confirm'; op: string; id: string; title: string; detail: string }
+
+function EditSheet({ drawer, classOptions, students, month, initialClass, submit, close }: {
+  drawer: Drawer; classOptions: Option[]; students: StudentRow[]; month: string; initialClass: string;
+  submit: (body: Record<string, unknown>) => Promise<void>; close: () => void
+}) {
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const row = 'row' in drawer ? drawer.row : undefined
+  const [cls, setClass] = useState(row && 'class' in row ? row.class : drawer.type === 'video' || drawer.type === 'mark' ? initialClass : '')
+  const [student, setStudent] = useState(drawer.type === 'mark' ? drawer.row?.student ?? '' : '')
+  const [viewers, setViewers] = useState<Group[]>(drawer.type === 'video' ? drawer.row?.viewers ?? ['Paid', 'Free card'] : [])
+  const confirm = drawer.type === 'confirm'
+  const titles = { login: 'Teacher sign in', class: row ? 'Edit class' : 'New class', student: row ? 'Edit student' : 'Add student', password: 'Reset password', enroll: 'Add to another class', unenroll: 'Remove from a class', video: row ? 'Edit video' : 'Add video', mark: row ? 'Edit mark' : 'Add mark' }
+  const title = confirm ? drawer.title : titles[drawer.type]
+  const button = confirm ? 'Delete' : drawer.type === 'login' ? 'Sign in' : drawer.type === 'unenroll' ? 'Remove from class' : 'Save changes'
+  const classPicker = (options = classOptions, onChange = setClass) => <Picker title="Class" options={options} value={cls} onChange={onChange} placeholder="Choose a class"/>
+  const text = (title: string, key: string, def = '', options: { placeholder?: string; type?: string; optional?: boolean; max?: number } = {}) => <Field title={title}><input name={key} className={input} defaultValue={def} type={options.type ?? 'text'} required={!options.optional} maxLength={options.max ?? 120} placeholder={options.placeholder} autoComplete={options.type === 'password' ? drawer.type === 'login' ? 'current-password' : 'new-password' : undefined} minLength={options.type === 'password' && drawer.type !== 'login' ? 8 : undefined}/></Field>
+
+  async function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (busy) return
+    const fields: Record<string, unknown> = Object.fromEntries(new FormData(event.currentTarget))
+    if (['video', 'mark', 'enroll', 'unenroll'].includes(drawer.type) || (drawer.type === 'student' && !row)) {
+      if (!cls) { setError('Choose a class.'); return }
+      fields.class = cls
+    }
+    if (drawer.type === 'mark') {
+      if (!student) { setError('Choose a student.'); return }
+      fields.student = student
+      fields.score = Number(fields.score)
+    }
+    if (drawer.type === 'video') fields.viewers = viewers
+    setBusy(true); setError('')
+    try {
+      await submit(confirm ? { op: drawer.op, id: drawer.id } : { ...fields, op: drawer.type, ...(row ? { id: row.id } : {}) })
+      close()
+    } catch (error) {
+      setError(error instanceof Error ? error.message : 'Something went wrong.')
+    } finally { setBusy(false) }
+  }
+  return <Sheet title={title} detail={confirm ? drawer.detail : drawer.type === 'login' ? 'Use your ODworks teacher account to manage records.' : undefined} centered={confirm} close={() => { if (!busy) close() }}>
+    <form onSubmit={save} className="flex min-h-0 flex-1 flex-col">
+      <div className={`grid content-start gap-4 overflow-y-auto px-5 sm:px-6 ${confirm ? 'pt-2 pb-1' : 'py-5'}`}>
+        {drawer.type === 'login' && <>{text('Username', 'username')}{text('Password', 'password', '', { type: 'password', max: 128 })}</>}
+        {drawer.type === 'class' && <>{text('Class name', 'name', drawer.row?.name, { placeholder: 'e.g. Mathematics · Grade 9' })}{text('Class ID', 'code', drawer.row?.code, { placeholder: 'e.g. MAT-09', max: 30 })}</>}
+        {drawer.type === 'student' && <>
+          {text('Full name', 'name', drawer.row?.name)}{text('Username', 'username', drawer.row?.username, { max: 80 })}
+          {!drawer.row && text('Password', 'password', '', { type: 'password', placeholder: 'At least 8 characters', max: 128 })}
+          {text('Phone (optional)', 'phone', drawer.row?.phone, { type: 'tel', optional: true, max: 40 })}{text('Email (optional)', 'email', drawer.row?.email, { type: 'email', optional: true, max: 254 })}
+          {!drawer.row && classPicker()}
+        </>}
+        {drawer.type === 'password' && <><p className="text-sm text-muted">Set a new password for <strong>{drawer.row.name}</strong>.</p>{text('New password', 'password', '', { type: 'password', placeholder: 'At least 8 characters', max: 128 })}</>}
+        {(drawer.type === 'enroll' || drawer.type === 'unenroll') && <><p className="text-sm text-muted">{drawer.row.name} · {drawer.row.code}</p>{classPicker(classOptions.filter(option => drawer.row.classes.includes(option.id) === (drawer.type === 'unenroll')))}{drawer.type === 'unenroll' && <p className="text-sm text-muted">Existing marks and payment records are kept.</p>}</>}
+        {drawer.type === 'video' && <>
+          {classPicker()}<Field title="Month"><input name="month" type="month" className={input} defaultValue={drawer.row?.month ?? (month || getMonth())} required/></Field>
+          {text('Lesson name', 'name', drawer.row?.name)}{text('YouTube link', 'url', drawer.row?.url, { type: 'url', placeholder: 'https://www.youtube.com/watch?v=…', max: 2048 })}
+          <fieldset className="min-w-0 rounded-xl border border-line px-3 pb-2"><legend className={`${labelClass} px-1`}>Who can watch?</legend>{groups.map(group => <label key={group} className="flex min-h-11 cursor-pointer items-center gap-3 text-sm"><input type="checkbox" className="size-5 accent-accent" checked={viewers.includes(group)} onChange={event => setViewers(event.target.checked ? [...viewers, group] : viewers.filter(value => value !== group))}/>{group}</label>)}</fieldset>
+        </>}
+        {drawer.type === 'mark' && <>
+          {classPicker(classOptions, value => { setClass(value); setStudent('') })}
+          <Picker title="Student" options={students.filter(item => cls && (item.classes.includes(cls) || (drawer.row?.class === cls && drawer.row.student === item.id))).map(item => ({ id: item.id, label: item.name, detail: item.code }))} value={student} onChange={setStudent} placeholder={cls ? 'Choose a student' : 'Choose a class first'}/>
+          <Field title="Assessment type"><select name="kind" className={input} defaultValue={drawer.row?.kind ?? 'Paper'}><option>Paper</option><option>Exam</option></select></Field>
+          {text('Assessment name', 'name', drawer.row?.name)}<Field title="Score out of 100"><input name="score" type="number" defaultValue={drawer.row?.score} min={0} max={100} step="any" required className={input}/></Field>
+        </>}
+        {error && <p role="alert" className="rounded-xl bg-[#faece8] p-3 text-sm font-bold text-[#843c31]">{error}</p>}
+      </div>
+      <div className="mt-auto flex flex-wrap justify-end gap-2 border-t border-line px-5 py-4 sm:px-6">
+        <button type="button" className={outline} disabled={busy} onClick={close}>Cancel</button>
+        <button type="submit" className={confirm || drawer.type === 'unenroll' ? `${primary} bg-[#843c31] hover:bg-[#6c2c23]` : primary} disabled={busy}>{busy ? 'Working…' : button}</button>
+      </div>
+    </form>
+  </Sheet>
+}
+
+function BoardArt() {
+  return <svg aria-hidden="true" viewBox="0 0 310 165" className="pointer-events-none hidden h-[165px] w-[310px] shrink-0 lg:block" fill="none">
+    <defs><pattern id="teacher-grid" width="19" height="19" patternUnits="userSpaceOnUse"><path d="M19 0H0v19" stroke="#24533c" strokeOpacity=".12"/></pattern></defs>
+    <path d="M45 14h238v138H45z" fill="url(#teacher-grid)"/>
+    <circle cx="172" cy="82" r="61" fill="#e6efe3" stroke="#d1dfd0"/>
+    <circle cx="172" cy="82" r="73" stroke="#c8d9c9" strokeDasharray="3 6"/>
+    <g stroke="#45705a" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M172 64c-14-12-32-15-52-10v52c20-5 38-2 52 10 14-12 32-15 52-10V54c-20-5-38-2-52 10Zm0 0v52" fill="#f9fcf7"/>
+      <path d="M120 62h-8v51c25-5 45-2 60 9 15-11 35-14 60-9V62h-8M130 68c11-1 22 1 33 7m-33 4c11-1 22 1 33 7m-33 4c11-1 22 1 33 7m18-22c11-6 22-8 33-7m-33 18c11-6 22-8 33-7m-33 18c11-6 22-8 33-7"/>
+      <path d="M82 40v12m-6-6h12m170 57v14m-7-7h14" stroke="#86a68e"/>
+      <circle cx="248" cy="42" r="3" fill="#86a68e" stroke="none"/><circle cx="97" cy="116" r="2.5" fill="#86a68e" stroke="none"/>
+    </g>
+  </svg>
+}
+
+function Overview({ data, month, go, create }: { data: DashboardData; month: string; go: (section: Section) => void; create: () => void }) {
+  const counts: Record<Group, number> = { Paid: 0, Late: 0, Unpaid: 0, 'Free card': 0 }
+  const index = new Map(data.payments.filter(p => p.month === month).map(p => [`${p.student}:${p.class}`, p]))
+  const classIDs = new Set(data.classes.map(c => c.id))
+  for (const person of data.students) for (const cls of person.classes) if (classIDs.has(cls)) counts[paymentGroup(index.get(`${person.id}:${cls}`))]++
+  const total = groups.reduce((sum, key) => sum + counts[key], 0)
+  const stats: { label: string; count: number; icon: Glyph; hint: string; section: Section; tint: string }[] = [
+    { label: 'Classes', count: data.classes.length, icon: 'layers', hint: 'Active classes', section: 'Classes', tint: 'bg-soft text-accent' },
+    { label: 'Students', count: data.students.length, icon: 'users', hint: 'Student accounts', section: 'Students', tint: 'bg-soft text-accent' },
+    { label: 'Late this month', count: counts.Late, icon: 'clock', hint: 'Class payments', section: 'Payments', tint: badgeColors.Late },
+    { label: 'Unpaid this month', count: counts.Unpaid, icon: 'wallet', hint: 'Class payments', section: 'Payments', tint: badgeColors.Unpaid },
+  ]
+  return <>
+    <section aria-labelledby="overview-title" className="relative flex min-h-[176px] items-center justify-between overflow-hidden rounded-[20px] border border-line bg-[#f1f6ef] px-5 py-6 sm:min-h-[194px] sm:px-8">
+      <div className="min-w-0">
+        <p className="text-sm font-extrabold tracking-[0.095em] text-accent uppercase">Teacher dashboard</p>
+        <h1 id="overview-title" className="mt-2 text-[35px] leading-[1.1] font-extrabold tracking-[-0.055em] sm:text-[44px]">{data.teacher ? `Welcome, ${data.teacher.split(' ')[0]}` : 'Overview'}</h1>
+        <p className="mt-2.5 max-w-md text-sm leading-6 text-muted sm:text-base">Manage your classes, students and lessons from one place.</p>
+      </div><BoardArt/>
+    </section>
+    <div className="mt-7 mb-3.5 flex flex-wrap items-center justify-between gap-2 sm:mt-8">
+      <h2 className="text-xl font-extrabold tracking-[-0.035em] sm:text-2xl">At a glance</h2>
+      <span className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-line px-2.5 text-sm font-bold text-accent"><Icon name="calendar" size={16}/>{formatMonth(month)}</span>
+    </div>
+    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 xl:gap-4">
+      {stats.map(stat => <button key={stat.label} type="button" onClick={() => go(stat.section)} className={`${panel} group cursor-pointer p-3.5 text-left hover:border-accent sm:p-4 lg:p-5`}>
+        <div className="flex items-center justify-between gap-1.5"><span className={`grid size-10 place-items-center rounded-[11px] ${stat.tint}`}><Icon name={stat.icon} size={20}/></span><span className="text-accent"><Icon name="arrow" size={16}/></span></div>
+        <p className="mt-3 text-[32px] leading-none font-extrabold tracking-[-0.05em] tabular-nums sm:text-[35px]">{stat.count}</p>
+        <p className="mt-2.5 text-sm leading-5 font-extrabold">{stat.label}</p><p className="mt-1 hidden text-sm text-muted sm:block">{stat.hint}</p>
+      </button>)}
+    </div>
+    <div className="mt-6 grid gap-4 xl:grid-cols-[1fr_1fr]">
+      <section className={panel} aria-labelledby="summary-title">
+        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 border-b border-line px-4 py-3.5 sm:px-5"><div><h2 id="summary-title" className="text-lg leading-tight font-extrabold tracking-[-0.025em]">Payment summary</h2><p className="mt-1 text-sm text-muted">By status · {formatMonth(month)}</p></div><button type="button" onClick={() => go('Payments')} className={textButton}>View payments <Icon name="arrow" size={15}/></button></div>
+        <ul className="grid gap-3.5 px-4 py-4 sm:px-5">{groups.map(group => <li key={group} className="grid grid-cols-[90px_1fr_28px] items-center gap-3"><span><Badge value={group}/></span><div aria-hidden="true" className="h-1.5 overflow-hidden rounded-full bg-[#e9efe7]"><div className="h-full rounded-full bg-accent" style={{ width: `${total ? counts[group] / total * 100 : 0}%` }}/></div><span className="text-right text-sm font-extrabold tabular-nums">{counts[group]}</span></li>)}</ul>
+      </section>
+      <section className={panel} aria-labelledby="class-summary-title">
+        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 border-b border-line px-4 py-3.5 sm:px-5"><div><h2 id="class-summary-title" className="text-lg leading-tight font-extrabold tracking-[-0.025em]">Classes</h2><p className="mt-1 text-sm text-muted">Your teaching groups</p></div><button type="button" onClick={() => go('Classes')} className={textButton}>View classes <Icon name="arrow" size={15}/></button></div>
+        {data.classes.length ? <ul className="divide-y divide-line">{data.classes.slice(0, 3).map(cls => <li key={cls.id} className="flex min-h-14 flex-wrap items-center justify-between gap-1 px-4 py-2 sm:px-5"><span className="text-sm font-extrabold">{cls.name}</span><span className="text-sm text-muted">{cls.code}</span></li>)}</ul> : <div className="flex min-h-[174px] flex-col items-center justify-center gap-1 px-4 py-4 text-center"><span className="mb-1 grid size-9 place-items-center rounded-lg bg-soft text-accent"><Icon name="layers" size={18}/></span><p className="text-sm font-extrabold">No classes yet</p><button type="button" onClick={create} className={textButton}><Icon name="plus" size={16}/>Create a class</button></div>}
+      </section>
+    </div>
+  </>
+}
+
+function DataTable({ headings, rows }: { headings: string[]; rows: { id: string; cells: ReactNode[] }[] }) {
+  return <table role="table" className="block w-full table-fixed text-left text-sm lg:table">
+    <thead role="rowgroup" className="sr-only lg:not-sr-only lg:table-header-group"><tr role="row" className="bg-[#f7faf6]">{headings.map((column, index) => <th key={column} scope="col" className={`px-4 py-3 font-extrabold text-accent ${index === headings.length - 1 ? 'lg:w-[145px] lg:text-right' : ''}`}>{column}</th>)}</tr></thead>
+    <tbody role="rowgroup" className="block divide-y divide-line lg:table-row-group">{rows.map(row => <tr role="row" key={row.id} className="grid gap-2 px-4 py-3 lg:table-row lg:p-0">{row.cells.map((cell, index) => <td role="cell" key={headings[index]} className={`min-w-0 break-words lg:px-4 lg:py-3 ${index === 0 ? 'font-extrabold' : ''} ${index === headings.length - 1 ? 'lg:text-right' : ''}`}>
+      {index > 0 && index < headings.length - 1 && <span className="mr-2 font-bold text-muted lg:hidden">{headings[index]}:</span>}{cell}
+    </td>)}</tr>)}</tbody>
+  </table>
+}
+
+function PaymentEdit({ cls, record, save }: { cls: ClassRow; record?: PaymentRow; save: (status: Status, free: boolean) => Promise<void> }) {
+  const [status, setStatus] = useState<Status>(record?.status ?? 'Unpaid')
+  const [free, setFree] = useState(Boolean(record?.free))
+  const [result, setResult] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState(false)
+  return <div className="grid gap-3 px-4 py-4 sm:px-5 md:grid-cols-[minmax(120px,1fr)_minmax(120px,170px)_auto_auto] md:items-end">
+    <div className="self-center"><p className="text-sm font-extrabold">{cls.name}</p><p className="mt-1 text-sm text-muted">{cls.code}</p></div>
+    <Field title="Status"><select aria-label={`${cls.name} payment status`} className={input} value={status} onChange={event => { setStatus(event.target.value as Status); setResult('') }}>{statuses.map(value => <option key={value}>{value}</option>)}</select></Field>
+    <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-bold"><input aria-label={`${cls.name} free card`} role="switch" type="checkbox" className="peer sr-only" checked={free} onChange={event => { setFree(event.target.checked); setResult('') }}/><span aria-hidden="true" className="relative h-6 w-11 rounded-full bg-[#607467] after:absolute after:top-1 after:left-1 after:size-4 after:rounded-full after:bg-white peer-checked:bg-accent peer-checked:after:translate-x-5 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent"/>Free card</label>
+    <button type="button" className={outline} disabled={busy} onClick={async () => { setBusy(true); setResult(''); setError(false); try { await save(status, free); setResult('Saved') } catch (e) { setError(true); setResult(e instanceof Error ? e.message : 'Could not save') } finally { setBusy(false) } }}>{busy ? 'Saving…' : 'Save'}</button>
+    {result && <p role={error ? 'alert' : 'status'} className={`text-sm font-bold md:col-span-4 ${error ? 'text-[#843c31]' : 'text-accent'}`}>{result}</p>}
+  </div>
+}
+
+function PaymentsView({ data, month, setMonth, options, submit }: {
+  data: DashboardData; month: string; setMonth: (value: string) => void; options: Option[]; submit: (fields: Record<string, unknown>) => Promise<void>
+}) {
+  const [mode, setMode] = useState<'student' | 'class'>('student')
+  const [selectedStudent, setStudent] = useState('')
+  const [selectedClass, setClass] = useState('')
+  const student = data.students.find(person => person.id === selectedStudent)
+  const cls = data.classes.find(item => item.id === selectedClass)
+  const payments = data.payments.filter(item => item.month === month)
+  const classStudents = data.students.filter(person => person.classes.includes(selectedClass))
+  return <>
+    <Heading title="Payments" detail="Record class payments or see how a class is doing for the month."/>
+    <div className="mb-5 inline-flex flex-wrap gap-1 rounded-xl border border-line bg-[#f7faf6] p-1" aria-label="Payment view">
+      {(['student', 'class'] as const).map(value => <button key={value} type="button" aria-pressed={mode === value} className={`min-h-11 cursor-pointer rounded-lg px-3 text-sm font-extrabold ${mode === value ? 'bg-accent text-white' : 'text-accent hover:bg-soft'}`} onClick={() => setMode(value)}>By {value}</button>)}
+    </div>
+    <div className={`${panel} mb-5 grid gap-4 p-4 sm:grid-cols-2 sm:p-5`}>
+      {mode === 'student' ? <Picker title="Student ID" placeholder="Find a student by ID" options={data.students.map(person => ({ id: person.id, label: person.code, detail: person.name }))} value={selectedStudent} onChange={setStudent}/> : <Picker title="Class" placeholder="Choose a class" options={options} value={selectedClass} onChange={setClass}/>}
+      <Field title="Month"><input aria-label="Payment month" type="month" className={input} value={month} onChange={event => setMonth(event.target.value)}/></Field>
+    </div>
+    {mode === 'student' ? <section className={panel}>
+      {!student || !month ? <Empty icon="wallet" title="Find a payment record">Choose a student ID and month to see their class payments.</Empty> :
+        <><div className="border-b border-line px-4 py-4 sm:px-5"><h2 className="font-extrabold">{student.name}</h2><p className="mt-1 text-sm text-muted">{student.code} · {formatMonth(month)}</p></div>{student.classes.length ? <div className="divide-y divide-line">{data.classes.filter(item => student.classes.includes(item.id)).map(item => <PaymentEdit key={`${student.id}:${item.id}:${month}`} cls={item} record={payments.find(p => p.student === student.id && p.class === item.id)} save={(status, free) => submit({ op: 'payment', student: student.id, class: item.id, month, status, free })}/>)}</div> : <Empty icon="layers" title="No classes assigned">Add this student to a class before recording a payment.</Empty>}</>}
+    </section> : !cls || !month ? <div className={panel}><Empty icon="wallet" title="Choose a class and month">See which students are paid, late, unpaid or on a free card.</Empty></div> :
+      <div className="grid gap-4 sm:grid-cols-2">{groups.map(group => {
+        const matches = classStudents.filter(person => paymentGroup(payments.find(payment => payment.student === person.id && payment.class === cls.id)) === group)
+        return <section className={panel} key={group}><div className="flex items-center justify-between border-b border-line px-4 py-3.5"><h2><Badge value={group}/></h2><span className="text-sm font-extrabold tabular-nums" aria-label={`${matches.length} students`}>{matches.length}</span></div>{matches.length ? <ul className="divide-y divide-line">{matches.map(person => <li key={person.id} className="flex flex-wrap justify-between gap-2 px-4 py-3 text-sm"><span className="font-bold">{person.name}</span><span className="text-muted">{person.code}</span></li>)}</ul> : <p className="px-4 py-5 text-sm text-muted">No students in this group.</p>}</section>
+      })}</div>}
+  </>
+}
+
+const descriptions = {
+  Classes: 'Create and manage the classes you teach.',
+  Students: 'Find students and manage their accounts and classes.',
+  Videos: 'Manage lesson links and choose who can watch.',
+  Marks: 'Record paper and exam scores for your classes.',
+}
+
+export default function TeacherDashboard() {
+  const [section, setSection] = useState<Section>('Overview')
+  const [data, setData] = useState(emptyData)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
+  const [drawer, setDrawer] = useState<Drawer | null>(null)
+  const [currentMonth, setCurrentMonth] = useState('')
+  const [paymentMonth, setPaymentMonth] = useState('')
+  const [videoMonth, setVideoMonth] = useState('')
+  const [videoClass, setVideoClass] = useState('')
+  const [markClass, setMarkClass] = useState('')
+  const [search, setSearch] = useState('')
+  const [loggingOut, setLoggingOut] = useState(false)
+  const main = useRef<HTMLElement>(null)
+  const classOptions = useMemo(() => data.classes.map(item => ({ id: item.id, label: item.name, detail: item.code })), [data.classes])
+  const className = (id: string) => data.classes.find(cls => cls.id === id)?.name ?? 'Class unavailable'
+
+  async function refresh(initial = false, signal?: AbortSignal) {
+    if (initial) setLoading(true)
+    setError('')
+    try {
+      const response = await fetch('/api/teacher', { cache: 'no-store', signal })
+      const result = await response.json()
+      if (!response.ok) throw new Error(result.error)
+      if (!signal?.aborted) setData(result as DashboardData)
+    } catch (err) {
+      if (!signal?.aborted) setError(err instanceof Error && err.message === 'Could not load the dashboard. Please try again.' ? err.message : 'Could not load the dashboard. Please try again.')
+    } finally { if (!signal?.aborted) setLoading(false) }
+  }
+  useEffect(() => {
+    const controller = new AbortController()
+    const month = getMonth()
+    setCurrentMonth(month); setPaymentMonth(month)
+    void refresh(true, controller.signal)
+    return () => controller.abort()
+  }, [])
+
+  async function submit(fields: Record<string, unknown>) {
+    const response = await fetch('/api/teacher', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(fields) })
+    const result = await response.json().catch(() => ({}))
+    if (!response.ok) throw new Error(result.error ?? 'Could not complete this request. Please try again.')
+    if (fields.op === 'logout') { setData(emptyData); setError(''); setNotice('You’re signed out.'); setSection('Overview'); setSearch(''); setVideoClass(''); setMarkClass(''); setVideoMonth(''); setPaymentMonth(currentMonth); return }
+    setNotice(fields.op === 'login' ? 'Signed in.' : 'Changes saved.')
+    await refresh()
+  }
+  function go(value: Section) { setSection(value); setNotice(''); main.current?.focus({ preventScroll: true }); window.scrollTo(0, 0) }
+  const toggleAdd = (next: Drawer) => setDrawer(data.teacher ? next : { type: 'login' })
+  const add = (text: string, next: Drawer) => <button type="button" className={primary} onClick={() => toggleAdd(next)}><Icon name="plus" size={17}/>{text}</button>
+  const action = (text: string, next: Drawer, icon?: Glyph) => <button type="button" className={textButton} onClick={() => setDrawer(next)}>{icon && <Icon name={icon} size={16}/>}<span>{text}</span></button>
+  const matchedStudents = data.students.filter(student => [student.name, student.code, student.username, student.email, student.phone, ...student.classes.map(className)].join(' ').toLowerCase().includes(search.trim().toLowerCase()))
+  const matchedVideos = data.videos.filter(row => (!videoClass || row.class === videoClass) && (!videoMonth || row.month === videoMonth))
+  const matchedMarks = data.marks.filter(row => !markClass || row.class === markClass)
+
+  return <>
+    <header className="relative z-10 border-b border-line bg-white">
+      <div className="mx-auto flex min-h-[72px] max-w-[1600px] items-center justify-between gap-2 px-5 sm:px-8">
+        <button type="button" aria-label="ODworks overview" onClick={() => go('Overview')} className="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-lg"><span className="grid size-9 place-items-center rounded-[10px] bg-accent text-white"><Icon name="book" size={21}/></span><span className="text-[22px] leading-none font-extrabold tracking-[-0.055em]">ODworks</span></button>
+        <div className="flex items-center gap-4"><span className="hidden text-sm font-bold text-muted sm:inline">Teacher workspace</span>{data.teacher ?
+          <button type="button" className={outline} disabled={loggingOut} onClick={async () => { setLoggingOut(true); try { await submit({ op: 'logout' }) } catch { setError('Could not log out. Please try again.') } finally { setLoggingOut(false) } }}><Icon name="logout" size={17}/>{loggingOut ? 'Logging out…' : 'Log out'}</button> :
+          <button type="button" className={outline} onClick={() => setDrawer({ type: 'login' })}><Icon name="login" size={17}/>Sign in</button>}</div>
+      </div>
+    </header>
+    <div className="mx-auto grid min-h-[calc(100dvh-73px)] max-w-[1600px] md:grid-cols-[208px_minmax(0,1fr)] xl:grid-cols-[232px_minmax(0,1fr)]">
+      <aside className="min-w-0 border-b border-line bg-white md:border-r md:border-b-0 md:px-4 md:py-7 xl:px-5">
+        <p className="mb-3 hidden px-3 text-sm font-extrabold tracking-[0.08em] text-muted uppercase md:block">Workspace</p>
+        <nav aria-label="Teacher sections" className="flex gap-1.5 overflow-x-auto px-5 py-2.5 md:flex-col md:overflow-visible md:p-0">
+          {navigation.map(([name, icon]) => <button key={name} type="button" aria-current={section === name ? 'page' : undefined} className={`flex min-h-11 shrink-0 cursor-pointer items-center gap-2.5 rounded-[10px] px-3 text-left text-sm font-extrabold whitespace-nowrap ${section === name ? 'bg-accent text-white' : 'text-muted hover:bg-soft hover:text-accent'}`} onClick={event => { go(name); if (window.innerWidth < 768) event.currentTarget.scrollIntoView({ block: 'nearest', inline: 'nearest' }) }}><Icon name={icon} size={18}/>{name}</button>)}
+        </nav>
+      </aside>
+      <main ref={main} tabIndex={-1} className="min-w-0 px-5 pt-5 pb-12 outline-none sm:px-7 md:pt-8 xl:px-10">
+        {loading && <div role="status" className="mb-3 flex min-h-11 items-center gap-2 rounded-xl border border-line bg-soft px-3 text-sm font-bold text-accent"><span aria-hidden="true" className="size-4 animate-spin rounded-full border-2 border-line border-t-accent"/>Loading dashboard…</div>}
+        {error && <div role="alert" className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#faece8] px-3 py-2 text-sm font-bold text-[#843c31]">{error}<button type="button" className={outline} onClick={() => void refresh(true)}>Try again</button></div>}
+        {notice && <p role="status" className="mb-4 flex items-center gap-2 rounded-xl bg-soft px-3 py-3 text-sm font-bold text-accent"><Icon name="check" size={17}/>{notice}</p>}
+        {section === 'Overview' && <Overview data={data} month={currentMonth} go={go} create={() => toggleAdd({ type: 'class' })}/>}
+        {section === 'Classes' && <>
+          <Heading title="Classes" detail={descriptions.Classes} action={add('New class', { type: 'class' })}/>
+          <section aria-label="Class list" className={panel}>
+            {data.classes.length ? <DataTable headings={['Class name', 'Class ID', 'Actions']} rows={data.classes.map(row => ({ id: row.id, cells: [row.name, row.code, <div key="actions" className="flex flex-wrap gap-1 lg:justify-end">{action('Edit', { type: 'class', row })}{action('Delete', { type: 'confirm', op: 'deleteClass', id: row.id, title: 'Delete class?', detail: `${row.name} will be removed from student accounts. Its payments, videos and marks will be permanently deleted.` })}</div>] }))}/> :
+              <Empty icon="layers" title="No classes yet">Create a class before adding students, videos or marks.</Empty>}
+          </section>
+        </>}
+        {section === 'Students' && <>
+          <Heading title="Students" detail={descriptions.Students} action={add('Add student', { type: 'student' })}/>
+          <div className="relative mb-4 max-w-md"><span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-accent"><Icon name="search" size={18}/></span><input type="search" aria-label="Search students" placeholder="Search by name, student ID or username" className={`${input} pl-10`} value={search} onChange={event => setSearch(event.target.value)}/></div>
+          <section aria-label="Student list" className={panel}>
+            {matchedStudents.length ? <DataTable headings={['Student', 'Student ID', 'Username', 'Phone', 'Email', 'Classes', 'Actions']} rows={matchedStudents.map(row => ({ id: row.id, cells: [
+              row.name, row.code, row.username, row.phone || '—', row.email || '—', row.classes.map(className).join(', ') || '—',
+              <details key="actions" className="lg:relative"><summary className={`${outline} list-none [&::-webkit-details-marker]:hidden`}>Manage <Icon name="chevron" size={15}/></summary><div className="mt-1 grid min-w-48 gap-1 rounded-xl border border-line bg-white p-1.5 text-left shadow-sm lg:absolute lg:right-0 lg:z-10">
+                {action('Edit student', { type: 'student', row })}{action('Reset password', { type: 'password', row })}{action('Add to another class', { type: 'enroll', row })}{action('Remove from a class', { type: 'unenroll', row })}{action('Delete account', { type: 'confirm', op: 'deleteStudent', id: row.id, title: 'Delete student account?', detail: `${row.name} will lose access. Their class memberships, payments and marks will be permanently deleted.` })}
+              </div></details>,
+            ] }))}/> : <Empty icon="users" title={search ? 'No matching students' : 'No students yet'}>{search ? 'Try a different name, username or student ID.' : 'Add a student and assign them to their first class.'}</Empty>}
+          </section>
+        </>}
+        {section === 'Payments' && <PaymentsView data={data} month={paymentMonth} setMonth={setPaymentMonth} options={classOptions} submit={submit}/>}
+        {section === 'Videos' && <>
+          <Heading title="Videos" detail={descriptions.Videos} action={add('Add video', { type: 'video' })}/>
+          <div className={`${panel} mb-4 grid gap-4 p-4 sm:grid-cols-2 sm:p-5`}><Picker title="Class" options={classOptions} value={videoClass} onChange={setVideoClass} placeholder="All classes" clear="All classes"/><div className="flex items-end gap-2"><div className="min-w-0 flex-1"><Field title="Month"><input aria-label="Video month" type="month" className={input} value={videoMonth} onChange={event => setVideoMonth(event.target.value)}/></Field></div>{videoMonth && <button type="button" className={outline} onClick={() => setVideoMonth('')}>Clear</button>}</div></div>
+          <section aria-label="Video list" className={panel}>
+            {matchedVideos.length ? <DataTable headings={['Lesson', 'Class', 'Month', 'Who can watch', 'Actions']} rows={matchedVideos.map(row => ({ id: row.id, cells: [
+              <a key="link" href={row.url} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-2 rounded-sm text-accent underline decoration-line underline-offset-4 hover:decoration-accent"><Icon name="video" size={17}/>{row.name}</a>, className(row.class), formatMonth(row.month), <span key="groups" className="inline-flex flex-wrap gap-1">{row.viewers.length ? row.viewers.map(value => <Badge key={value} value={value}/>) : 'No groups'}</span>, action('Edit', { type: 'video', row }, 'edit'),
+            ] }))}/> : <Empty icon="video" title={videoClass || videoMonth ? 'No matching videos' : 'No videos yet'}>{videoClass || videoMonth ? 'Change the class or month filter to see other lessons.' : 'Add a YouTube lesson and select which groups can watch it.'}</Empty>}
+          </section>
+        </>}
+        {section === 'Marks' && <>
+          <Heading title="Marks" detail={descriptions.Marks} action={add('Add mark', { type: 'mark' })}/>
+          <div className={`${panel} mb-4 p-4 sm:p-5`}><div className="max-w-sm"><Picker title="Class" options={classOptions} value={markClass} onChange={setMarkClass} placeholder="All classes" clear="All classes"/></div></div>
+          <section aria-label="Marks table" className={panel}>
+            {matchedMarks.length ? <DataTable headings={['Assessment', 'Student', 'Class', 'Type', 'Score', 'Actions']} rows={matchedMarks.map(row => ({ id: row.id, cells: [
+              row.name, data.students.find(student => student.id === row.student)?.name ?? 'Student unavailable', className(row.class), row.kind, <strong key="score" className="tabular-nums">{row.score} <span className="font-medium text-muted">/ 100</span></strong>,
+              <div key="actions" className="flex flex-wrap gap-1 lg:justify-end">{action('Edit', { type: 'mark', row })}{action('Delete', { type: 'confirm', op: 'deleteMark', id: row.id, title: 'Delete mark?', detail: `The score for ${row.name} will be permanently deleted.` })}</div>,
+            ] }))}/> : <Empty icon="marks" title={markClass ? 'No marks for this class' : 'No marks yet'}>Add a paper or exam score for an enrolled student.</Empty>}
+          </section>
+        </>}
+      </main>
+    </div>
+    {drawer && <EditSheet drawer={drawer} classOptions={classOptions} students={data.students} month={videoMonth || currentMonth} initialClass={drawer.type === 'video' ? videoClass : markClass} submit={submit} close={() => setDrawer(null)}/>}
+  </>
+}

@@ -9,6 +9,19 @@ export type StudentVideo = {
   link: string;
 };
 
+export async function getStudentName(): Promise<string> {
+  const user = await requireRole("student");
+  const supabase = await createClient();
+  const { data: student, error } = await supabase
+    .from("users")
+    .select("name")
+    .eq("user_id", user.id)
+    .single();
+  if (error) throw new Error(error.message);
+
+  return student.name;
+}
+
 export async function getStudentVideos(): Promise<StudentVideo[]> {
   const user = await requireRole("student");
   const supabase = await createClient();
