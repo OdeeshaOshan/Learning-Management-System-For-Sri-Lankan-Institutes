@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ET Dasun Karunarathne</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Sinhala:wght@400;600;700;800&family=Poppins:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/welcome.css">
+</head>
+<body>
+
+    <!-- Navbar -->
+    <header class="navbar">
+        <div class="container nav-content">
+            <div class="brand">
+                <span class="brand-name">Dasun Karunarathna</span>
+            </div>
+
+            <nav class="nav-links">
+                <a href="#schedule" data-si="කාලසටහන" data-en="Schedule">කාලසටහන</a>
+                <a href="#about" data-si="ගුරුතුමා පිළිබඳව" data-en="About">ගුරුතුමා පිළිබඳව</a>
+                <!-- Empty link for Prathipala / Results page -->
+                <a href="#" class="btn-outline" data-si="ප්‍රතිඵල" data-en="Results">ප්‍රතිඵල</a>
+                <!-- Empty link for Login page -->
+                <a href="/login" class="btn-login" data-si="ලොග් වන්න" data-en="Login">ලොග් වන්න</a>
+                <!-- Language Switcher -->
+                <button type="button" id="lang-toggle" class="btn-lang">English</button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Hero Section -->
+    <section class="hero">
+        <div class="container hero-grid">
+            <div class="hero-text">
+                <div class="badge" data-si="නව පන්ති ආරම්භය ජනවාරි මස මුල සිට" data-en="New Classes Starting Early January">නව පන්ති ආරම්භය ජනවාරි මස මුල සිට</div>
+                <h1 class="hero-year">2029 <span>ADVANCED LEVEL</span></h1>
+                <h2 class="hero-subject" data-si="ඉංජිනේරු තාක්ෂණවේදය" data-en="Engineering Technology">ඉංජිනේරු තාක්ෂණවේදය</h2>
+                <p class="tagline" data-si="සිහින සැබෑ කරන, තාක්ෂණික චාරිකාව" data-en="The technological journey that makes dreams come true">සිහින සැබෑ කරන, තාක්ෂණික චාරිකාව</p>
+
+                <div class="hero-meta">
+                    <span class="online-pill" data-si="● දිවයිනටම ONLINE" data-en="● ISLANDWIDE ONLINE">● දිවයිනටම ONLINE</span>
+                </div>
+
+                <div class="hero-actions">
+                    <!-- Button jumping straight to the registration form at the bottom -->
+                    <a href="#register" class="btn-primary" data-si="නව ලියාපදිංචිය" data-en="New Registration">නව ලියාපදිංචිය</a>
+                    <a href="#schedule" class="btn-secondary" data-si="කාලසටහන බලන්න" data-en="View Schedule">කාලසටහන බලන්න</a>
+                </div>
+            </div>
+
+            <div class="hero-image-wrapper">
+                <!-- Replace 'dasun.jpg' with your actual image filename -->
+                <img src="dasun.png" alt="Dasun Karunarathna" class="lecturer-img">
+                <div class="lecturer-card">
+                    <h3>Dasun Karunarathna</h3>
+                    <p>B.ET (Hons)(UG) Energy and Environment Technology</p>
+                    <p class="uni">University of Sri Jayewardenepura</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Schedule Section -->
+    <section id="schedule" class="schedule-section">
+        <div class="container">
+            <div class="section-header">
+                <h2 data-si="පන්ති කාලසටහන (2029 A/L)" data-en="Class Schedule (2029 A/L)">පන්ති කාලසටහන (2029 A/L)</h2>
+                <p data-si="භෞතික පන්ති සහ දිවයින පුරා Online පන්ති සඳහා ලියාපදිංචිය දැන් ආරම්භ වී ඇත." data-en="Registrations are now open for physical and islandwide online classes.">භෞතික පන්ති සහ දිවයින පුරා Online පන්ති සඳහා ලියාපදිංචිය දැන් ආරම්භ වී ඇත.</p>
+            </div>
+
+            <div class="cards-grid">
+                <!-- Minuwangoda -->
+                <div class="schedule-card">
+                    <div class="card-icon">→</div>
+                    <div class="card-info">
+                        <h3 data-si="මිනුවන්ගොඩ - සිග්මා" data-en="Minuwangoda - Sigma">මිනුවන්ගොඩ - සිග්මා</h3>
+                        <p class="day-time" data-si="ඉරිදා පෙ.ව 11.30 - 1.30 දක්වා" data-en="Sunday 11:30 AM - 1:30 PM">ඉරිදා පෙ.ව 11.30 - 1.30 දක්වා</p>
+                        <span class="mode-tag physical" data-si="භෞතික පන්තිය" data-en="Physical Class">භෞතික පන්තිය</span>
+                    </div>
+                </div>
+
+                <!-- Gampaha -->
+                <div class="schedule-card">
+                    <div class="card-icon">→</div>
+                    <div class="card-info">
+                        <h3 data-si="ගම්පහ - සිප්සර" data-en="Gampaha - Sipsara">ගම්පහ - සිප්සර</h3>
+                        <p class="day-time" data-si="බ්‍රහස්පතින්දා ප.ව 1.00 - 3.00" data-en="Thursday 1:00 PM - 3:00 PM">බ්‍රහස්පතින්දා ප.ව 1.00 - 3.00</p>
+                        <span class="mode-tag physical" data-si="භෞතික පන්තිය" data-en="Physical Class">භෞතික පන්තිය</span>
+                    </div>
+                </div>
+
+                <!-- Online -->
+                <div class="schedule-card online-card">
+                    <div class="card-icon online-icon">●</div>
+                    <div class="card-info">
+                        <h3 data-si="දිවයිනටම Online" data-en="Islandwide Online">දිවයිනටම Online</h3>
+                        <p class="day-time" data-si="වැඩි විස්තර සඳහා WhatsApp අමතන්න" data-en="Contact via WhatsApp for details">වැඩි විස්තර සඳහා WhatsApp අමතන්න</p>
+                        <span class="mode-tag online" data-si="සජීවී Online" data-en="Live Online">සජීවී Online</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- About Section -->
+    <section id="about" class="about-section">
+        <div class="container about-box">
+            <div class="about-content">
+                <h2 data-si="දේශකවරයා පිළිබඳව" data-en="About the Lecturer">දේශකවරයා පිළිබඳව</h2>
+                <p data-si="<strong>Dasun Karunarathna</strong> — ශ්‍රී ජයවර්ධනපුර විශ්වවිද්‍යාලයේ (University of Sri Jayewardenepura) බලශක්ති හා පරිසර තාක්ෂණවේදය පිළිබඳ විශේෂ උපාධිය හදාරන අපේක්ෂකයෙකි."
+                   data-en="<strong>Dasun Karunarathna</strong> — An undergraduate reading for a B.ET (Hons) degree in Energy and Environment Technology at the University of Sri Jayewardenepura.">
+                    <strong>Dasun Karunarathna</strong> — ශ්‍රී ජයවර්ධනපුර විශ්වවිද්‍යාලයේ (University of Sri Jayewardenepura) බලශක්ති හා පරිසර තාක්ෂණවේදය පිළිබඳ විශේෂ උපාධිය හදාරන අපේක්ෂකයෙකි.
+                </p>
+                <p data-si="විෂය කරුණු සරලව, ප්‍රායෝගිකව සහ විභාග ඉලක්ක කරගත් ක්‍රමවේදයකට අනුව උගන්වමින්, උසස් පෙළ ඉංජිනේරු තාක්ෂණවේදය හදාරන සිසුන්ට විශිෂ්ට ප්‍රතිඵලයක් කරා යාමට මඟ පෙන්වයි."
+                   data-en="Guiding Advanced Level Engineering Technology students toward outstanding results through simple, practical, and exam-focused teaching methods.">
+                    විෂය කරුණු සරලව, ප්‍රායෝගිකව සහ විභාග ඉලක්ක කරගත් ක්‍රමවේදයකට අනුව උගන්වමින්, උසස් පෙළ ඉංජිනේරු තාක්ෂණවේදය හදාරන සිසුන්ට විශිෂ්ට ප්‍රතිඵලයක් කරා යාමට මඟ පෙන්වයි.
+                </p>
+            </div>
+            <div class="contact-box">
+                <p class="contact-label" data-si="වැඩි විස්තර සඳහා" data-en="For more information">වැඩි විස්තර සඳහා</p>
+                <a href="tel:0783005075" class="phone-number">078 300 5075</a>
+                <a href="https://wa.me/94783005075" target="_blank" class="whatsapp-cta" data-si="WhatsApp අමතන්න..." data-en="Message on WhatsApp...">
+                    WhatsApp අමතන්න...
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- New Registration Form Section (Last Section) -->
+    <section id="register" class="register-section">
+        <div class="container">
+            <div class="register-card">
+                <div class="section-header">
+                    <h2 data-si="නව සිසුන් ලියාපදිංචි කිරීම" data-en="New Student Registration">නව සිසුන් ලියාපදිංචි කිරීම</h2>
+                    <p data-si="පහත තොරතුරු සම්පූර්ණ කර WhatsApp හරහා යොමු කරන්න." data-en="Fill in the details below and send directly via WhatsApp.">පහත තොරතුරු සම්පූර්ණ කර WhatsApp හරහා යොමු කරන්න.</p>
+                </div>
+
+                <form id="registration-form" class="reg-form">
+                    <!-- First & Second Name -->
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="firstName" data-si="මුල් නම (First Name)" data-en="First Name">මුල් නම (First Name)</label>
+                            <input type="text" id="firstName" name="firstName" required placeholder="e.g. Kasun">
+                        </div>
+                        <div class="form-group">
+                            <label for="secondName" data-si="දෙවන නම (Second Name)" data-en="Second Name">දෙවන නම (Second Name)</label>
+                            <input type="text" id="secondName" name="secondName" required placeholder="e.g. Perera">
+                        </div>
+                    </div>
+
+                    <!-- A/L Year Dropdown -->
+                    <div class="form-group">
+                        <label for="alYear" data-si="උසස් පෙළ වර්ෂය (A/L Year)" data-en="A/L Year">උසස් පෙළ වර්ෂය (A/L Year)</label>
+                        <select id="alYear" name="alYear" required>
+                            <option value="" disabled selected data-si="-- වර්ෂය තෝරන්න --" data-en="-- Select A/L Year --">-- වර්ෂය තෝරන්න --</option>
+                            <option value="2027">2027 A/L</option>
+                            <option value="2028">2028 A/L</option>
+                            <option value="2029">2029 A/L</option>
+                        </select>
+                    </div>
+
+                    <!-- Attendance Mode Dropdown -->
+                    <div class="form-group">
+                        <label for="attendance" data-si="පන්තියට සම්බන්ධ වන ආකාරය" data-en="How would you like to attend?">පන්තියට සම්බන්ධ වන ආකාරය</label>
+                        <select id="attendance" name="attendance" required>
+                            <option value="" disabled selected data-si="-- පන්තිය තෝරන්න --" data-en="-- Select Class / Mode --">-- පන්තිය තෝරන්න --</option>
+                            <option value="මිනුවන්ගොඩ - සිග්මා (Minuwangoda - Sigma)" data-si="මිනුවන්ගොඩ - සිග්මා" data-en="Minuwangoda - Sigma">මිනුවන්ගොඩ - සිග්මා</option>
+                            <option value="ගම්පහ - සිප්සර (Gampaha - Sipsara)" data-si="ගම්පහ - සිප්සර" data-en="Gampaha - Sipsara">ගම්පහ - සිප්සර</option>
+                            <option value="Online Class" data-si="Online පන්තිය" data-en="Online Class">Online පන්තිය</option>
+                        </select>
+                    </div>
+
+                    
+                    <button type="submit" class="btn-submit" data-si="WhatsApp හරහා ලියාපදිංචි වන්න" data-en="Register via WhatsApp">
+                        WhatsApp හරහා ලියාපදිංචි වන්න
+                    </button>
+                </form>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container footer-content">
+            <p>&copy; Yuga-Technologies.</p>
+            <p> </p>
+        </div>
+    </footer>
+
+    <!-- JavaScript for Language Toggle & WhatsApp Registration -->
+    <script>
+        // Language Toggle Logic
+        const langToggleBtn = document.getElementById('lang-toggle');
+        let currentLang = 'si';
+
+        langToggleBtn.addEventListener('click', () => {
+            currentLang = currentLang === 'si' ? 'en' : 'si';
+            document.documentElement.lang = currentLang;
+            langToggleBtn.textContent = currentLang === 'si' ? 'English' : 'සිංහල';
+
+            document.querySelectorAll('[data-si][data-en]').forEach(el => {
+                el.innerHTML = el.getAttribute(`data-${currentLang}`);
+            });
+        });
+
+        // Registration Form -> WhatsApp Redirect
+        const regForm = document.getElementById('registration-form');
+        regForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+
+            const firstName = document.getElementById('firstName').value.trim();
+            const secondName = document.getElementById('secondName').value.trim();
+            const alYear = document.getElementById('alYear').value;
+            const attendance = document.getElementById('attendance').value;
+
+            const message =
+                `*New Class Registration*\n` +
+                `Name: ${firstName} ${secondName}\n` +
+                `A/L Year: ${alYear}\n` +
+                `Class / Mode: ${attendance}`;
+
+            const whatsappNumber = '94783005075';
+            const whatsappUrl = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`;
+
+            window.open(whatsappUrl, '_blank');
+        });
+    </script>
+
+</body>
+</html>

@@ -54,7 +54,7 @@ export function ActionForm({
         <p
           role={state.ok ? "status" : "alert"}
           className={`rounded-xl p-3 text-sm font-bold ${
-            state.ok ? "bg-soft text-accent" : "bg-[#faece8] text-[#843c31]"
+            state.ok ? "bg-soft text-accent" : "bg-[#fae8ec] text-[#8f2337]"
           }`}
         >
           {state.message}
@@ -87,7 +87,7 @@ function Dialog({ title, children }: { title: string; children: ReactNode }) {
       ref={ref}
       aria-label={title}
       onCancel={close ?? undefined}
-      className="m-auto max-h-[90dvh] w-[min(480px,calc(100%-2rem))] overflow-y-auto rounded-2xl border border-line bg-white p-5 text-left text-ink backdrop:bg-[#14291e99]"
+      className="m-auto max-h-[90dvh] w-[min(480px,calc(100%-2rem))] overflow-y-auto rounded-2xl border border-line bg-white p-5 text-left text-ink backdrop:bg-[#2b111899]"
     >
       <h2 className="mb-4 text-xl font-extrabold">{title}</h2>
       {children}

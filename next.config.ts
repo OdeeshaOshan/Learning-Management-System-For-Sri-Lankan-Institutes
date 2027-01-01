@@ -13,7 +13,7 @@ const nextConfig: NextConfig = {
   },
   experimental: {
     serverActions: {
-      allowedOrigins: ["localhost:3000", "*.asse.devtunnels.ms"],
+      allowedOrigins: ["localhost:3000"],
     },
   },
 };

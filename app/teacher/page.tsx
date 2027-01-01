@@ -135,7 +135,7 @@ async function TeacherContent({
         {paymentStudentId && /^\d+$/.test(paymentStudentId) && Number(paymentStudentId) > 0 ? (
           <StudentPaymentsManager studentId={paymentStudentId} month={paymentMonth} />
         ) : paymentStudentId ? (
-          <p role="alert" className="rounded-xl bg-[#faece8] p-3 text-sm font-bold text-[#843c31]">
+          <p role="alert" className="rounded-xl bg-[#fae8ec] p-3 text-sm font-bold text-[#8f2337]">
             Enter a valid student ID.
           </p>
         ) : null}
@@ -163,7 +163,7 @@ async function TeacherContent({
         {groupClassId && /^\d+$/.test(groupClassId) && Number(groupClassId) > 0 ? (
           <ClassPaymentGroups classId={groupClassId} month={groupMonth} />
         ) : groupClassId ? (
-          <p role="alert" className="rounded-xl bg-[#faece8] p-3 text-sm font-bold text-[#843c31]">
+          <p role="alert" className="rounded-xl bg-[#fae8ec] p-3 text-sm font-bold text-[#8f2337]">
             Select a valid class.
           </p>
         ) : null}
@@ -189,7 +189,7 @@ async function TeacherContent({
   };
 
   return (
-    <div className="min-h-screen bg-paper text-ink">
+    <div className="portal-theme min-h-screen bg-paper text-ink">
       <header className="relative z-10 border-b border-line bg-white">
         <div className="mx-auto flex min-h-[72px] max-w-[1600px] items-center justify-between gap-2 px-5 sm:px-8">
           <div className="flex items-center gap-2.5">
@@ -224,7 +224,7 @@ async function TeacherContent({
 
 export default function Teacher({ searchParams }: PageProps<"/teacher">) {
   return (
-    <Suspense fallback={<Skeleton message="Loading your workspace…" />}>
+    <Suspense fallback={<div className="portal-theme"><Skeleton message="Loading your workspace…" /></div>}>
       <TeacherContent searchParams={searchParams} />
     </Suspense>
   );

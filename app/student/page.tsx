@@ -19,7 +19,7 @@ function MarksClass({
 }) {
   return (
     <article className="overflow-hidden rounded-2xl border border-line bg-white">
-      <h3 className="border-b border-line bg-[#f7faf6] px-4 py-3.5 text-base font-bold sm:px-5">
+      <h3 className="border-b border-line bg-[#fff6f7] px-4 py-3.5 text-base font-bold sm:px-5">
         {className} (ID: {classId})
       </h3>
       <div className="grid gap-4 px-4 py-4 sm:grid-cols-2 sm:gap-8 sm:px-5">
@@ -91,7 +91,7 @@ async function StudentContent() {
   }
 
   return (
-    <div className="min-h-screen bg-paper text-ink">
+    <div className="portal-theme min-h-screen bg-paper text-ink">
       <header className="border-b border-line bg-white">
         <div className="mx-auto flex min-h-[72px] max-w-[1152px] items-center justify-between gap-3 px-5 sm:px-8">
           <div className="flex items-center gap-2.5">
@@ -248,7 +248,7 @@ export default function StudentPage() {
   return (
     <Suspense
       fallback={
-        <main className="min-h-screen bg-paper px-5 py-14 text-center text-sm font-bold text-accent">
+        <main className="portal-theme min-h-screen bg-paper px-5 py-14 text-center text-sm font-bold text-accent">
           Loading your dashboard...
         </main>
       }
