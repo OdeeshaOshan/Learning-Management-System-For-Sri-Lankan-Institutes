@@ -401,15 +401,30 @@ export async function updateStudent(f: FormData) {
   const admin = await findStudent(userId);
   const name = text(f, "name");
   const password = String(f.get("password") ?? "");
+  const studentCode = text(f, "studentCode").toUpperCase();
   const assignmentId = positiveInteger(text(f, "assignmentId"), "enrollment");
   const classId = positiveInteger(text(f, "classId"), "class");
   if (!name || (password && password.length < 8)) {
     throw new Error("Enter a name. A new password needs 8 or more characters.");
   }
+  if (studentCode && !/^[A-Z0-9/_-]{1,20}$/.test(studentCode)) {
+    throw new Error("Enter a student ID using letters, numbers, -, _ or / (up to 20 characters).");
+  }
 
   const student = await admin.from("users")
-    .select("student_id").eq("user_id", userId).single();
+    .select("student_id, student_code").eq("user_id", userId).single();
   if (student.error) throw new Error(student.error.message);
+
+  if (studentCode && studentCode !== student.data.student_code) {
+    const { data: existingStudentCode, error: studentCodeError } = await admin
+      .from("users")
+      .select("student_id")
+      .eq("student_code", studentCode)
+      .neq("student_id", student.data.student_id)
+      .maybeSingle();
+    if (studentCodeError) throw new Error(studentCodeError.message);
+    if (existingStudentCode) throw new Error("That student ID is already used.");
+  }
 
   const classRow = await admin.from("classes")
     .select("class_id").eq("class_id", classId).maybeSingle();
@@ -433,7 +448,8 @@ export async function updateStudent(f: FormData) {
   if (moved.error) throw new Error(moved.error.message);
 
   const updated = await admin.from("users")
-    .update({ name }).eq("user_id", userId);
+    .update({ name, ...(studentCode ? { student_code: studentCode } : {}) }).eq("user_id", userId);
+  if (updated.error?.code === "23505") throw new Error("That student ID is already used.");
   if (updated.error) throw new Error(updated.error.message);
 
   if (password) {

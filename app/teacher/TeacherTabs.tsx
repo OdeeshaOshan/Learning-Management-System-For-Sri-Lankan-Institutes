@@ -19,6 +19,7 @@ const sectionIconNames: Record<TeacherSection, SectionIcon> = {
   Students: "users",
   Payments: "wallet",
   Videos: "video",
+  Live: "video",
   Marks: "marks",
 };
 
@@ -73,7 +74,7 @@ export function TeacherTabs({
 
   return (
     <div className="mx-auto grid min-h-[calc(100dvh-73px)] max-w-[1600px] md:grid-cols-[208px_minmax(0,1fr)] xl:grid-cols-[232px_minmax(0,1fr)]">
-      <aside className="min-w-0 border-b border-line bg-white md:border-r md:border-b-0 md:px-4 md:py-7 xl:px-5">
+      <aside className="sticky top-0 z-10 min-w-0 border-b border-line bg-white md:h-dvh md:self-start md:overflow-y-auto md:border-r md:border-b-0 md:px-4 md:py-7 xl:px-5">
         <p className="mb-3 hidden px-3 text-sm font-extrabold tracking-[0.08em] text-muted uppercase md:block">
           Workspace
         </p>

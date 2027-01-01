@@ -1,10 +1,12 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
-import { logout } from "@/app/actions";
+import { LogoutButton } from "@/app/LogoutButton";
+import { getLives, liveDate } from "@/lib/lives";
 import { requireRole } from "@/lib/auth";
 import { getStudentMarks, type StudentMark } from "@/lib/student-marks";
 import { getStudentName, getStudentVideos } from "@/lib/student-videos";
 import { MonthSelector } from "./MonthSelector";
+import { StudentTabs } from "./StudentTabs";
 
 function MarksClass({
   classId,
@@ -74,10 +76,11 @@ function MarksClass({
 async function StudentContent() {
   await connection();
   await requireRole("student");
-  const [videos, marks, studentName] = await Promise.all([
+  const [videos, marks, studentName, lives] = await Promise.all([
     getStudentVideos(),
     getStudentMarks(),
     getStudentName(),
+    getLives("student"),
   ]);
   const marksByClass = new Map<number, StudentMark[]>();
 
@@ -109,24 +112,7 @@ async function StudentContent() {
               Student portal
             </span>
           </div>
-          <form action={logout}>
-            <button
-              type="submit"
-              className="flex min-h-11 cursor-pointer items-center gap-2 rounded-[10px] border border-line px-3.5 text-sm font-bold text-accent hover:bg-soft"
-            >
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 24 24"
-                className="size-[17px] fill-none stroke-current"
-                strokeWidth="1.7"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="M10 17v3H4V4h6v3M9 12h12m-4-4 4 4-4 4" />
-              </svg>
-              Log out
-            </button>
-          </form>
+          <LogoutButton />
         </div>
       </header>
 
@@ -149,9 +135,48 @@ async function StudentContent() {
           </p>
         </section>
 
-        <MonthSelector videos={videos} />
+        <section className="card mt-6">
+          <h2 className="text-2xl font-extrabold">Live classes</h2>
+          {lives.length === 0 && (
+            <p className="text-sm text-muted">No upcoming live classes.</p>
+          )}
+          <ul className="grid max-h-80 gap-3 overflow-y-auto">
+            {lives.map((live) => (
+              <li
+                key={live.id}
+                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line p-3"
+              >
+                <div>
+                  <p className="font-extrabold">{live.title}</p>
+                  <p className="text-sm text-muted">
+                    {live.classes?.class_name ?? "Class"} · {liveDate(live.starts_at)}
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {(live.meeting_links?.length
+                    ? live.meeting_links
+                    : [{ label: "Join live class", url: live.link }]
+                  ).map((meetingLink) => (
+                    <a
+                      key={`${meetingLink.label}:${meetingLink.url}`}
+                      className="btn"
+                      href={meetingLink.url}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      {meetingLink.label}
+                    </a>
+                  ))}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
 
-        <section aria-labelledby="marks-heading" className="mt-9 sm:mt-10">
+        <StudentTabs
+          videos={<MonthSelector videos={videos} />}
+          marks={
+            <section aria-labelledby="marks-heading" className="card mt-6">
           <div className="flex items-start gap-3.5">
             <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-soft text-accent">
               <svg
@@ -211,7 +236,9 @@ async function StudentContent() {
               </div>
             )}
           </div>
-        </section>
+            </section>
+          }
+        />
       </main>
     </div>
   );

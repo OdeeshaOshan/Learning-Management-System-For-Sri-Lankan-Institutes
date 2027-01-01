@@ -47,7 +47,7 @@ export function MonthSelector({ videos }: { videos: StudentVideo[] }) {
   const visibleMonths = activeMonth === "all" ? months : [activeMonth];
 
   return (
-    <section aria-labelledby="lessons-heading" className="mt-8 sm:mt-9">
+    <section aria-labelledby="lessons-heading" className="card mt-6">
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
         <div className="flex items-start gap-3.5">
           <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-soft text-accent">

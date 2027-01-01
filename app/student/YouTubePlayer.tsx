@@ -7,12 +7,15 @@ type YouTubePlayerInstance = {
   getCurrentTime(): number;
   getDuration(): number;
   getIframe(): HTMLIFrameElement;
+  getAvailableQualityLevels(): string[];
+  getPlaybackQuality(): string;
   getAvailablePlaybackRates(): number[];
   getPlaybackRate(): number;
   pauseVideo(): void;
   playVideo(): void;
   seekTo(seconds: number, allowSeekAhead: boolean): void;
   setPlaybackRate(rate: number): void;
+  setPlaybackQuality(quality: string): void;
 };
 
 type YouTubePlayerStateEvent = {
@@ -22,6 +25,10 @@ type YouTubePlayerStateEvent = {
 
 type YouTubePlaybackRateEvent = {
   data: number;
+};
+
+type YouTubePlaybackQualityEvent = {
+  data: string;
 };
 
 type YouTubeApi = {
@@ -37,6 +44,7 @@ type YouTubeApi = {
         onReady: (event: { target: YouTubePlayerInstance }) => void;
         onStateChange: (event: YouTubePlayerStateEvent) => void;
         onPlaybackRateChange: (event: YouTubePlaybackRateEvent) => void;
+        onPlaybackQualityChange: (event: YouTubePlaybackQualityEvent) => void;
         onError: (event: { data: number }) => void;
       };
     },
@@ -136,8 +144,22 @@ function formatTime(seconds: number): string {
     : `${minutes}:${paddedSeconds}`;
 }
 
+const qualityLabels: Record<string, string> = {
+  highres: "4320p",
+  hd4320: "4320p",
+  hd2160: "2160p",
+  hd1440: "1440p",
+  hd1080: "1080p",
+  hd720: "720p",
+  large: "480p",
+  medium: "360p",
+  small: "240p",
+  tiny: "144p",
+};
+
 export function YouTubePlayer({ link, title }: YouTubePlayerProps) {
   const videoId = getYouTubeVideoId(link);
+  const fullscreenElement = useRef<HTMLDivElement>(null);
   const playerElement = useRef<HTMLDivElement>(null);
   const playerRef = useRef<YouTubePlayerInstance | null>(null);
   const [isReady, setIsReady] = useState(false);
@@ -146,7 +168,20 @@ export function YouTubePlayer({ link, title }: YouTubePlayerProps) {
   const [duration, setDuration] = useState(0);
   const [availablePlaybackRates, setAvailablePlaybackRates] = useState<number[]>([]);
   const [playbackRate, setPlaybackRate] = useState(1);
+  const [availableQualityLevels, setAvailableQualityLevels] = useState<string[]>([]);
+  const [playbackQuality, setPlaybackQuality] = useState("default");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [fullscreenError, setFullscreenError] = useState<string | null>(null);
+
+  useEffect(() => {
+    function updateFullscreenState() {
+      setIsFullscreen(document.fullscreenElement === fullscreenElement.current);
+    }
+
+    document.addEventListener("fullscreenchange", updateFullscreenState);
+    return () => document.removeEventListener("fullscreenchange", updateFullscreenState);
+  }, []);
 
   useEffect(() => {
     if (!videoId || !playerElement.current) return;
@@ -187,15 +222,22 @@ export function YouTubePlayer({ link, title }: YouTubePlayerProps) {
               const rates = target.getAvailablePlaybackRates();
               setAvailablePlaybackRates(rates.length > 0 ? rates : [1]);
               setPlaybackRate(target.getPlaybackRate());
+              const qualityLevels = target.getAvailableQualityLevels();
+              setAvailableQualityLevels(qualityLevels);
+              setPlaybackQuality(target.getPlaybackQuality() || "default");
               setIsReady(true);
             },
             onStateChange: ({ data, target }) => {
               setIsPlaying(data === youtube.PlayerState.PLAYING);
               setCurrentTime(target.getCurrentTime());
               setDuration(target.getDuration());
+              setAvailableQualityLevels(target.getAvailableQualityLevels());
             },
             onPlaybackRateChange: ({ data }) => {
               setPlaybackRate(data);
+            },
+            onPlaybackQualityChange: ({ data }) => {
+              setPlaybackQuality(data);
             },
             onError: ({ data }) => {
               setErrorMessage(`YouTube could not play this video (error ${data}).`);
@@ -226,19 +268,36 @@ export function YouTubePlayer({ link, title }: YouTubePlayerProps) {
       if (!player) return;
 
       setDuration(player.getDuration());
+      setAvailableQualityLevels(player.getAvailableQualityLevels());
       if (isPlaying) setCurrentTime(player.getCurrentTime());
     }, 500);
 
     return () => window.clearInterval(intervalId);
   }, [isPlaying, isReady]);
 
+  async function toggleFullscreen() {
+    const element = fullscreenElement.current;
+    if (!element) return;
+
+    try {
+      if (document.fullscreenElement === element) {
+        await document.exitFullscreen();
+      } else {
+        await element.requestFullscreen();
+      }
+      setFullscreenError(null);
+    } catch {
+      setFullscreenError("Fullscreen could not be opened. Check your browser permissions.");
+    }
+  }
+
   if (!videoId) {
     return <p role="status">This lesson has an invalid YouTube link.</p>;
   }
 
   return (
-    <div>
-      <div className="relative aspect-video min-h-[200px] overflow-hidden rounded-xl bg-black">
+    <div ref={fullscreenElement} className="youtube-player-shell">
+      <div className="youtube-player-screen relative aspect-video min-h-[200px] overflow-hidden rounded-xl bg-black">
         <div ref={playerElement} className="absolute inset-0" />
         <div aria-hidden="true" className="absolute inset-0 z-10" />
         {!isReady && !errorMessage && (
@@ -251,10 +310,37 @@ export function YouTubePlayer({ link, title }: YouTubePlayerProps) {
             {errorMessage}
           </p>
         )}
+        <button
+          type="button"
+          aria-label={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"}
+          title={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"}
+          onClick={() => void toggleFullscreen()}
+          className="absolute top-3 right-3 z-30 grid size-10 cursor-pointer place-items-center rounded-lg border border-white/30 bg-black/65 text-white hover:bg-black/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+        >
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            className="size-5 fill-none stroke-current"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            {isFullscreen ? (
+              <path d="M8 3v5H3m18 0h-5V3M3 16h5v5m13-5h-5v5" />
+            ) : (
+              <path d="M3 9V5a2 2 0 0 1 2-2h4m6 0h4a2 2 0 0 1 2 2v4m0 6v4a2 2 0 0 1-2 2h-4m-6 0H5a2 2 0 0 1-2-2v-4" />
+            )}
+          </svg>
+        </button>
       </div>
 
-      <div className="mt-3 space-y-2">
-        <div className="flex items-center gap-3">
+      <div className="youtube-player-controls mt-3 space-y-2">
+        {fullscreenError && (
+          <p role="alert" className="text-sm text-[#843c31]">
+            {fullscreenError}
+          </p>
+        )}
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <button
             type="button"
             aria-label={isPlaying ? "Pause video" : "Play video"}
@@ -276,7 +362,7 @@ export function YouTubePlayer({ link, title }: YouTubePlayerProps) {
             )}
           </button>
 
-          <span className="shrink-0 text-xs tabular-nums text-muted" aria-live="off">
+          <span className="youtube-player-time shrink-0 text-xs tabular-nums text-muted" aria-live="off">
             {formatTime(currentTime)} / {formatTime(duration)}
           </span>
 
@@ -295,6 +381,27 @@ export function YouTubePlayer({ link, title }: YouTubePlayerProps) {
             >
               {availablePlaybackRates.map((rate) => (
                 <option key={rate} value={rate}>{rate}x</option>
+              ))}
+            </select>
+          </label>
+          <label className="flex items-center gap-2 text-sm text-muted">
+            Quality
+            <select
+              aria-label="Video quality"
+              value={playbackQuality}
+              disabled={!isReady || availableQualityLevels.length === 0 || Boolean(errorMessage)}
+              onChange={(event) => {
+                const quality = event.target.value;
+                playerRef.current?.setPlaybackQuality(quality);
+                setPlaybackQuality(quality);
+              }}
+              className="max-w-24 rounded-lg border border-[#cdd6c9] bg-white px-2 py-1.5 text-ink disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <option value="default">Auto</option>
+              {availableQualityLevels.map((quality) => (
+                <option key={quality} value={quality}>
+                  {qualityLabels[quality] ?? quality}
+                </option>
               ))}
             </select>
           </label>

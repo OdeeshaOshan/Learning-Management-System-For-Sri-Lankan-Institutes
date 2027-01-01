@@ -4,6 +4,7 @@ export const teacherSections = [
   "Students",
   "Payments",
   "Videos",
+  "Live",
   "Marks",
 ] as const;
 

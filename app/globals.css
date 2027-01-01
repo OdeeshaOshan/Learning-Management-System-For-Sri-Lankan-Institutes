@@ -66,4 +66,40 @@ body {
   .btn-danger {
     @apply border-[#843c31] bg-[#843c31] text-white;
   }
+
+  .youtube-player-shell:fullscreen {
+    box-sizing: border-box;
+    display: flex;
+    width: 100vw;
+    height: 100vh;
+    height: 100dvh;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    overflow: auto;
+    padding: clamp(0.75rem, 2vw, 2rem);
+    background: #000;
+    color: #fff;
+  }
+
+  .youtube-player-shell:fullscreen .youtube-player-screen {
+    width: min(94vw, 142dvh);
+    max-width: 100%;
+    max-height: calc(100dvh - 8rem);
+    min-height: 0;
+    flex: 0 1 auto;
+    aspect-ratio: 16 / 9;
+  }
+
+  .youtube-player-shell:fullscreen .youtube-player-controls {
+    width: 100%;
+    max-width: 1000px;
+    margin-top: 0;
+  }
+
+  .youtube-player-shell:fullscreen .youtube-player-time,
+  .youtube-player-shell:fullscreen .youtube-player-controls label {
+    color: #fff;
+  }
 }

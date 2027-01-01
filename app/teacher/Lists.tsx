@@ -13,17 +13,17 @@ async function getEnrollments() {
   await requireRole("teacher");
   const supabase = await createClient();
   const { data, error } = await supabase.from("class_assignment")
-    .select("id, class_id, is_free_card, classes(class_name), users(student_id, user_id, name, phone, email, profiles(username))");
+    .select("id, class_id, is_free_card, classes(class_name), users(student_id, student_code, user_id, name, phone, email, profiles(username))");
   if (error) throw new Error(error.message);
   return data as unknown as {
     id: number; class_id: number; is_free_card: boolean;
     classes: { class_name: string };
-    users: { student_id: number; user_id: string; name: string; phone: string | null; email: string | null; profiles: { username: string } };
+    users: { student_id: number; student_code: string | null; user_id: string; name: string; phone: string | null; email: string | null; profiles: { username: string } };
   }[];
 }
 type Enrollment = Awaited<ReturnType<typeof getEnrollments>>[number];
 const searchText = (r: Enrollment) =>
-  [r.users.name, r.users.profiles.username, r.users.student_id, r.users.phone, r.users.email, r.classes.class_name, r.class_id].join(" ");
+  [r.users.name, r.users.profiles.username, r.users.student_code, r.users.student_id, r.users.phone, r.users.email, r.classes.class_name, r.class_id].join(" ");
 
 export async function ClassList() {
   await requireRole("teacher");
@@ -63,9 +63,9 @@ export async function StudentList() {
   const rows = await getEnrollments();
   const classes = await classOptions();
   const supabase = await createClient();
-  const { data, error } = await supabase.from("users").select("user_id, student_id, name, phone, email, profiles!inner(username, role)").order("name");
+  const { data, error } = await supabase.from("users").select("user_id, student_id, student_code, name, phone, email, profiles!inner(username, role)").order("name");
   if (error) throw new Error(error.message);
-  const students = (data as unknown as { user_id: string; student_id: number; name: string; phone: string | null; email: string | null; profiles: { username: string; role: string } }[])
+  const students = (data as unknown as { user_id: string; student_id: number; student_code: string | null; name: string; phone: string | null; email: string | null; profiles: { username: string; role: string } }[])
     .filter((s) => s.user_id && s.profiles.role === "student");
 
   return (
@@ -74,7 +74,7 @@ export async function StudentList() {
         <h2 className="text-xl font-extrabold">Enroll in another class</h2>
         <ActionForm name="addEnrollment" submit="Add enrollment" reset>
           <SearchableSelect name="userId" label="Student" searchPlaceholder="Name, student ID, username, phone or email"
-            options={students.map((s) => ({ value: s.user_id, label: `${s.name} (ID ${s.student_id}, @${s.profiles.username})`, searchText: `${s.student_id} ${s.phone ?? ""} ${s.email ?? ""}` }))} required />
+            options={students.map((s) => ({ value: s.user_id, label: `${s.name} (ID ${s.student_code ?? s.student_id}, @${s.profiles.username})`, searchText: `${s.student_code ?? ""} ${s.student_id} ${s.phone ?? ""} ${s.email ?? ""}` }))} required />
           <SearchableSelect name="classId" label="Class" searchPlaceholder="Class name or ID" options={classes} required />
         </ActionForm>
       </section>
@@ -85,13 +85,14 @@ export async function StudentList() {
           text: searchText(r),
           node: (
             <div className="grid gap-2">
-              <p className="font-extrabold">{r.users.name} <span className="font-normal text-muted">@{r.users.profiles.username} · ID {r.users.student_id}</span></p>
+              <p className="font-extrabold">{r.users.name} <span className="font-normal text-muted">@{r.users.profiles.username} · ID {r.users.student_code ?? r.users.student_id}</span></p>
               <p className="text-sm text-muted">{[r.classes.class_name, r.users.phone, r.users.email].filter(Boolean).join(" · ")}</p>
               <div className="flex flex-wrap gap-2">
                 <Modal trigger="Edit" title="Edit student">
                   <ActionForm name="updateStudent" submit="Save">
                     <input type="hidden" name="userId" value={r.users.user_id} />
                     <input type="hidden" name="assignmentId" value={r.id} />
+                    <label className="label">Student ID<input className="field" name="studentCode" defaultValue={r.users.student_code ?? ""} maxLength={20} /></label>
                     <label className="label">Name<input className="field" name="name" defaultValue={r.users.name} required /></label>
                     <SearchableSelect name="classId" label="Class" searchPlaceholder="Class name or ID" options={classes} defaultValue={String(r.class_id)} />
                     <label className="label">New password (optional)<input className="field" name="password" type="password" minLength={8} /></label>
@@ -133,7 +134,7 @@ export async function PaymentList({ month }: { month: string }) {
         text: searchText(r),
         node: (
           <div className="grid gap-3">
-            <p className="font-extrabold">{r.users.name} <span className="font-normal text-muted">ID {r.users.student_id} · {r.classes.class_name}{r.is_free_card ? " · Free card" : ""}</span></p>
+            <p className="font-extrabold">{r.users.name} <span className="font-normal text-muted">ID {r.users.student_code ?? r.users.student_id} · {r.classes.class_name}{r.is_free_card ? " · Free card" : ""}</span></p>
             <ActionForm name="saveMonthlyPayment" submit="Save status" className="flex flex-wrap items-center gap-2">
               <input type="hidden" name="assignmentId" value={r.id} />
               <input type="hidden" name="month" value={month} />

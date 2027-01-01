@@ -1,6 +1,6 @@
 import { Suspense, type ReactNode } from "react";
 import { connection } from "next/server";
-import { logout } from "@/app/actions";
+import { LogoutButton } from "@/app/LogoutButton";
 import { Skeleton } from "@/app/Skeleton";
 import { requireRole } from "@/lib/auth";
 import { getClasses } from "@/lib/classes";
@@ -16,6 +16,7 @@ import {
   VideoAccessFields,
   VideoList,
 } from "./Lists";
+import { LiveFields, LiveList } from "./LiveList";
 import { TeacherOverview } from "./Overview";
 import { SearchableSelect } from "./SearchableSelect";
 import type { TeacherSection } from "./sections";
@@ -32,6 +33,7 @@ const serverSections = [
   "Students",
   "Payments",
   "Videos",
+  "Live",
   "Marks",
 ] as const;
 
@@ -92,6 +94,7 @@ async function TeacherContent({
     </>),
     Students: section("Students", <>
       <ActionForm name="addStudent" submit="Add student" reset className="card">
+        <label className="label">Student ID<input className="field" name="studentCode" maxLength={20} required /></label>
         {input("Full name", "name")}
         {input("Username (for login)", "username")}
         {input("Password", "password", "password")}
@@ -176,6 +179,12 @@ async function TeacherContent({
       </ActionForm>
       <VideoList />
     </>),
+    Live: section("Live classes", <>
+      <ActionForm name="addLive" submit="Add live class" reset className="card">
+        <LiveFields />
+      </ActionForm>
+      <LiveList />
+    </>),
     Marks: section("Marks", <MarksList />),
   };
 
@@ -204,24 +213,7 @@ async function TeacherContent({
             <span className="hidden text-sm font-bold text-muted sm:inline">
               Teacher workspace
             </span>
-            <form action={logout}>
-              <button
-                type="submit"
-                className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-[10px] border border-line bg-white px-3.5 text-sm font-extrabold text-accent hover:bg-soft"
-              >
-                <svg
-                  aria-hidden="true"
-                  viewBox="0 0 24 24"
-                  className="size-[17px] fill-none stroke-current"
-                  strokeWidth="1.7"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <path d="M10 17v3H4V4h6v3M9 12h12m-4-4 4 4-4 4" />
-                </svg>
-                Log out
-              </button>
-            </form>
+            <LogoutButton />
           </div>
         </div>
       </header>

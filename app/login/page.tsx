@@ -3,6 +3,7 @@
 import { login } from "./actions";
 import { useRef, useState } from 'react'
 import type { ReactNode } from 'react'
+import { useFormStatus } from "react-dom";
 
 const icons: Record<string, ReactNode> = {
   sprout: <><path d="M12 22v-8m0 2C12 9 8 5 2 5c0 7 4 11 10 11Zm0 2c0-7 4-11 10-11 0 7-4 11-10 11Z" /></>,
@@ -20,6 +21,53 @@ function Icon({ name, size = 20 }: { name: string; size?: number }) {
 }
 
 const fieldStyle = 'h-[54px] w-full rounded-[11px] border border-[#cdd6c9] bg-white pl-12 pr-4 text-[15px] text-ink placeholder:text-[#596858] hover:border-[#829780] focus:border-pine focus:outline-none focus:ring-2 focus:ring-pine/20'
+
+function LoginSubmitButton() {
+  const { pending } = useFormStatus();
+  return (
+    <button
+      type="submit"
+      disabled={pending}
+      className="flex min-h-[54px] w-full cursor-pointer items-center justify-center gap-2.5 rounded-[11px] bg-pine px-5 py-3 text-[15px] font-semibold text-white hover:bg-[#183e2e] disabled:cursor-wait disabled:opacity-70"
+    >
+      {pending ? (
+        <>
+          <span
+            aria-hidden="true"
+            className="size-5 animate-spin rounded-full border-2 border-white/40 border-t-white"
+          />
+          Signing in…
+        </>
+      ) : (
+        <>
+          Sign in <Icon name="arrow" size={18} />
+        </>
+      )}
+    </button>
+  );
+}
+
+function LoginPendingOverlay() {
+  const { pending } = useFormStatus();
+  if (!pending) return null;
+
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      className="fixed inset-0 z-[100] grid place-items-center bg-paper/95 p-6 text-center backdrop-blur-sm"
+    >
+      <div className="grid justify-items-center gap-4">
+        <span
+          aria-hidden="true"
+          className="size-10 animate-spin rounded-full border-4 border-line border-t-pine"
+        />
+        <p className="text-lg font-extrabold text-ink">Signing you in…</p>
+        <p className="text-sm text-muted">Please wait while we open your dashboard.</p>
+      </div>
+    </div>
+  );
+}
 
 export default function App() {
   const [email, setEmail] = useState('')
@@ -72,6 +120,7 @@ export default function App() {
             <p className="mt-3 text-base leading-relaxed text-muted">Sign in to continue learning on Canopy.</p>
 
             <form action={login} className="mt-8">
+              <LoginPendingOverlay />
               <div>
                 <label htmlFor="username" className="mb-2 block text-sm font-semibold">Username</label>
                 <div className="relative">
@@ -90,7 +139,7 @@ export default function App() {
               <div className="mb-3 mt-1 flex justify-end">
                 <button type="button" onClick={() => openPanel('reset')} className="min-h-11 cursor-pointer rounded text-sm font-semibold text-pine hover:underline">Forgot password?</button>
               </div>
-              <button type="submit" className="flex min-h-[54px] w-full cursor-pointer items-center justify-center gap-2.5 rounded-[11px] bg-pine px-5 py-3 text-[15px] font-semibold text-white hover:bg-[#183e2e]">Sign in <Icon name="arrow" size={18} /></button>
+              <LoginSubmitButton />
               {message && <p role="status" className="mt-4 rounded-lg bg-[#e7efdd] p-3 text-sm leading-relaxed text-pine">{message}</p>}
             </form>
           </div>

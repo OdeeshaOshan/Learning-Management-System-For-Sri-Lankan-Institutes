@@ -35,6 +35,7 @@ export async function addStudent(formData: FormData) {
   const password = String(formData.get("password") ?? "");
   const phone = String(formData.get("phone") ?? "").trim();
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
+  const studentCode = String(formData.get("studentCode") ?? "").trim().toUpperCase();
   const classIds = formData.getAll("classId").map(Number);
 
   if (
@@ -53,8 +54,19 @@ export async function addStudent(formData: FormData) {
   if (email && (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) {
     throw new Error("Enter a valid contact email or leave it blank.");
   }
+  if (!/^[A-Z0-9/_-]{1,20}$/.test(studentCode)) {
+    throw new Error("Enter a student ID using letters, numbers, -, _ or / (up to 20 characters).");
+  }
 
   const admin = createAdminClient();
+  const { data: existingStudentCode, error: studentCodeError } = await admin
+    .from("users")
+    .select("student_id")
+    .eq("student_code", studentCode)
+    .maybeSingle();
+  if (studentCodeError) throw new Error(studentCodeError.message);
+  if (existingStudentCode) throw new Error("That student ID is already used.");
+
   const { data: foundClasses, error: classError } = await admin
     .from("classes").select("class_id").in("class_id", classIds);
   if (classError) throw new Error(classError.message);
@@ -78,8 +90,9 @@ export async function addStudent(formData: FormData) {
     if (profile.error) throw profile.error;
 
     const student = await admin.from("users")
-      .insert({ user_id: id, name, phone: phone || null, email: email || null })
+      .insert({ user_id: id, name, student_code: studentCode, phone: phone || null, email: email || null })
       .select("student_id").single();
+    if (student.error?.code === "23505") throw new Error("That student ID is already used.");
     if (student.error) throw student.error;
 
     const assigned = await admin.from("class_assignment")
