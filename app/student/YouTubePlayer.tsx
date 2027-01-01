@@ -11,11 +11,16 @@ type YouTubePlayerInstance = {
   getPlaybackQuality(): string;
   getAvailablePlaybackRates(): number[];
   getPlaybackRate(): number;
+  getVolume(): number;
+  isMuted(): boolean;
+  mute(): void;
   pauseVideo(): void;
   playVideo(): void;
   seekTo(seconds: number, allowSeekAhead: boolean): void;
+  setVolume(volume: number): void;
   setPlaybackRate(rate: number): void;
   setPlaybackQuality(quality: string): void;
+  unMute(): void;
 };
 
 type YouTubePlayerStateEvent = {
@@ -171,6 +176,8 @@ export function YouTubePlayer({ link, title }: YouTubePlayerProps) {
   const [duration, setDuration] = useState(0);
   const [availablePlaybackRates, setAvailablePlaybackRates] = useState<number[]>([]);
   const [playbackRate, setPlaybackRate] = useState(1);
+  const [volume, setVolumeLevel] = useState(100);
+  const [isMuted, setIsMuted] = useState(false);
   const [availableQualityLevels, setAvailableQualityLevels] = useState<string[]>([]);
   const [playbackQuality, setPlaybackQuality] = useState("default");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -225,6 +232,8 @@ export function YouTubePlayer({ link, title }: YouTubePlayerProps) {
               const rates = target.getAvailablePlaybackRates();
               setAvailablePlaybackRates(rates.length > 0 ? rates : [1]);
               setPlaybackRate(target.getPlaybackRate());
+              setVolumeLevel(target.getVolume());
+              setIsMuted(target.isMuted());
               const qualityLevels = target.getAvailableQualityLevels();
               setAvailableQualityLevels(qualityLevels);
               setPlaybackQuality(target.getPlaybackQuality() || "default");
@@ -417,6 +426,63 @@ export function YouTubePlayer({ link, title }: YouTubePlayerProps) {
               <span className="youtube-player-time shrink-0 text-xs tabular-nums text-white" aria-live="off">
                 {formatTime(currentTime)} / {formatTime(duration)}
               </span>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  aria-label={isMuted ? "Unmute video" : "Mute video"}
+                  title={isMuted ? "Unmute video" : "Mute video"}
+                  disabled={!isReady || Boolean(errorMessage)}
+                  onClick={() => {
+                    const player = playerRef.current;
+                    if (!player) return;
+                    if (player.isMuted()) player.unMute();
+                    else player.mute();
+                    setIsMuted(player.isMuted());
+                  }}
+                  className="grid size-9 shrink-0 cursor-pointer place-items-center rounded-lg text-white hover:bg-white/15 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 24 24"
+                    className="size-5 fill-none stroke-current"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M11 5 6 9H3v6h3l5 4z" />
+                    {isMuted || volume === 0 ? (
+                      <path d="m16 9 5 6m0-6-5 6" />
+                    ) : volume < 50 ? (
+                      <path d="M15 9a5 5 0 0 1 0 6" />
+                    ) : (
+                      <>
+                        <path d="M15 9a5 5 0 0 1 0 6" />
+                        <path d="M18 6a9 9 0 0 1 0 12" />
+                      </>
+                    )}
+                  </svg>
+                </button>
+                <input
+                  type="range"
+                  aria-label={`Volume for ${title}`}
+                  min={0}
+                  max={100}
+                  step={1}
+                  value={isMuted ? 0 : volume}
+                  disabled={!isReady || Boolean(errorMessage)}
+                  onChange={(event) => {
+                    const nextVolume = Number(event.target.value);
+                    const player = playerRef.current;
+                    if (!player) return;
+                    player.setVolume(nextVolume);
+                    if (player.isMuted() && nextVolume > 0) player.unMute();
+                    setVolumeLevel(nextVolume);
+                    setIsMuted(player.isMuted());
+                  }}
+                  className="h-2 w-20 cursor-pointer accent-pine disabled:cursor-not-allowed sm:w-24"
+                />
+              </div>
 
               <label className="ml-auto flex items-center gap-2 text-sm text-white">
                 Speed
