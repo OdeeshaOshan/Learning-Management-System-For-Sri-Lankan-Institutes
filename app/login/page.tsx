@@ -28,7 +28,7 @@ function LoginSubmitButton() {
     <button
       type="submit"
       disabled={pending}
-      className="flex min-h-[54px] w-full cursor-pointer items-center justify-center gap-2.5 rounded-[11px] bg-pine px-5 py-3 text-[15px] font-semibold text-white hover:bg-[#183e2e] disabled:cursor-wait disabled:opacity-70"
+      className="flex min-h-[54px] w-full cursor-pointer items-center justify-center gap-2.5 rounded-[11px] bg-[#b04141] px-5 py-3 text-[15px] font-semibold text-white hover:bg-[#852d2d] disabled:cursor-wait disabled:opacity-70"
     >
       {pending ? (
         <>
@@ -88,25 +88,11 @@ export default function App() {
   return (
     <main className="grid w-full flex-1 min-h-svh bg-paper p-3 text-ink sm:p-5 lg:grid-cols-[minmax(0,0.96fr)_minmax(0,1.04fr)]">
       <section aria-label="About Canopy" className="relative isolate flex min-h-[clamp(300px,52svh,395px)] flex-col justify-between overflow-hidden rounded-[22px] bg-[#122d21] p-7 text-white sm:p-10 lg:min-h-[calc(100svh-40px)] xl:p-[52px]">
-        {!imageFailed && <img src="/forest.webp" alt="" fetchPriority="high" onError={() => setImageFailed(true)} className="absolute inset-0 -z-20 h-full w-full object-cover object-[center_54%]" />}
+        {!imageFailed && <img src="/dasundp.jpeg" alt="" fetchPriority="high" onError={() => setImageFailed(true)} className="absolute inset-0 -z-20 h-full w-full object-cover object-[center_54%]" />}
         <div className="pointer-events-none absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgba(6,27,18,0.56),transparent_36%,rgba(5,23,15,0.7)_67%,rgba(5,23,15,0.94))]" />
-        <div className="flex items-center gap-3">
-          <span className="grid size-11 place-items-center rounded-[13px] bg-[#d6edaa] text-[#193a2b]"><Icon name="sprout" size={25} /></span>
-          <span className="font-display text-[30px] leading-none font-semibold tracking-[-0.045em]">Canopy<span className="text-[#d6edaa]">.</span></span>
-        </div>
+        
 
-        <div className="mt-12 lg:mt-24">
-          <div className="mb-5 inline-flex items-center gap-2.5 rounded-full border border-[#e2f0d1]/40 bg-[#173327]/85 px-3.5 py-1.5 text-xs font-semibold tracking-[0.14em] text-[#e0f3bc] uppercase">
-            <span className="size-1.5 rounded-full bg-[#daefaa]" /> The learning space
-          </div>
-          <h2 className="font-display text-[clamp(2.85rem,5.1vw,5.5rem)] leading-[0.98] font-medium tracking-[-0.055em]">
-            Learning takes<br /><em className="font-normal text-[#d9efad]">root here.</em>
-          </h2>
-          <p className="mt-6 max-w-[345px] text-[16px] leading-relaxed text-[#edf2e6] sm:text-[17px]">Build new skills, explore new ideas, and grow at your own pace.</p>
-          <div className="mt-8 flex items-center gap-3 border-t border-white/30 pt-5 text-sm font-medium text-[#e2ebda] lg:mt-12 lg:pt-6">
-            <Icon name="sprout" size={17} /> Small steps. Lasting growth.
-          </div>
-        </div>
+        
       </section>
 
       <section aria-labelledby="login-heading" className="flex min-w-0 flex-col px-3 sm:px-8 xl:px-12">
@@ -115,9 +101,9 @@ export default function App() {
         </header>
         <div className="flex grow items-center justify-center py-8 sm:py-12 lg:py-8">
           <div className="w-full max-w-[416px]">
-            <span className="mb-6 grid size-[54px] place-items-center rounded-2xl border border-[#d4e2cb] bg-[#e7efdd] text-pine"><Icon name="sprout" size={25} /></span>
+            
             <h1 id="login-heading" className="font-display text-[clamp(2.65rem,4vw,3.75rem)] leading-none font-medium tracking-[-0.055em]">Welcome back</h1>
-            <p className="mt-3 text-base leading-relaxed text-muted">Sign in to continue learning on Canopy.</p>
+            <p className="mt-3 text-base leading-relaxed text-muted">Sign in to continue learning.</p>
 
             <form action={login} className="mt-8">
               <LoginPendingOverlay />
@@ -146,7 +132,7 @@ export default function App() {
         </div>
 
         <footer className="flex flex-wrap items-center justify-center gap-x-2 border-t border-[#dbe2d6] py-4 text-sm text-muted">
-          <Icon name="sprout" size={16} /> © 2027 ODworks 
+           © 2027 ODworks 
         </footer>
       </section>
 

@@ -42,9 +42,10 @@ function formatMonth(month: string) {
 
 function paymentTone(group: keyof TeacherPaymentCounts) {
   if (group === "late") return "bg-[#fff3db] text-[#754800]";
-  if (group === "unpaid") return "bg-[#faece8] text-[#843c31]";
-  if (group === "freeCard") return "bg-[#edf1ed] text-[#3e594b]";
-  return "bg-[#edf4eb] text-accent";
+  if (group === "unpaid") return "bg-[#fae8ec] text-[#8f2337]";
+  if (group === "freeCard") return "bg-[#f3eef0] text-[#5b4b50]";
+  if (group === "paid") return "bg-[#eaf4ed] text-[#276344]";
+  return "bg-soft text-accent";
 }
 
 export function TeacherOverview({ data }: { data: TeacherOverviewData }) {
@@ -103,7 +104,7 @@ export function TeacherOverview({ data }: { data: TeacherOverviewData }) {
     <>
       <section
         aria-labelledby="overview-title"
-        className="relative flex min-h-[176px] items-center justify-between overflow-hidden rounded-[20px] border border-line bg-[#f1f6ef] px-5 py-6 sm:min-h-[194px] sm:px-8"
+        className="relative flex min-h-[176px] items-center justify-between overflow-hidden rounded-[20px] border border-line bg-[#fff5f6] px-5 py-6 sm:min-h-[194px] sm:px-8"
       >
         <div className="min-w-0">
           <p className="text-sm font-extrabold tracking-[0.095em] text-accent uppercase">
@@ -143,7 +144,7 @@ export function TeacherOverview({ data }: { data: TeacherOverviewData }) {
         {stats.map((stat) => (
           <article
             key={stat.label}
-            className="min-w-0 rounded-2xl border border-line bg-white p-3.5 shadow-[0_2px_5px_#17271d04] sm:p-4 lg:p-5"
+            className="min-w-0 rounded-2xl border border-line bg-white p-3.5 shadow-[0_2px_5px_#2b1d2104] sm:p-4 lg:p-5"
           >
             <span className={`grid size-10 place-items-center rounded-[11px] ${stat.tint}`}>
               <Icon name={stat.icon} />
@@ -159,7 +160,7 @@ export function TeacherOverview({ data }: { data: TeacherOverviewData }) {
 
       <div className="mt-6 grid gap-4 xl:grid-cols-2">
         <section
-          className="min-w-0 rounded-2xl border border-line bg-white shadow-[0_2px_5px_#17271d04]"
+          className="min-w-0 rounded-2xl border border-line bg-white shadow-[0_2px_5px_#2b1d2104]"
           aria-labelledby="payment-summary-title"
         >
           <div className="border-b border-line px-4 py-3.5 sm:px-5">
@@ -188,7 +189,7 @@ export function TeacherOverview({ data }: { data: TeacherOverviewData }) {
                   </span>
                   <div
                     aria-hidden="true"
-                    className="h-1.5 overflow-hidden rounded-full bg-[#e9efe7]"
+                    className="h-1.5 overflow-hidden rounded-full bg-soft"
                   >
                     <div
                       className="h-full rounded-full bg-accent"
@@ -203,7 +204,7 @@ export function TeacherOverview({ data }: { data: TeacherOverviewData }) {
         </section>
 
         <section
-          className="min-w-0 rounded-2xl border border-line bg-white shadow-[0_2px_5px_#17271d04]"
+          className="min-w-0 rounded-2xl border border-line bg-white shadow-[0_2px_5px_#2b1d2104]"
           aria-labelledby="class-summary-title"
         >
           <div className="border-b border-line px-4 py-3.5 sm:px-5">

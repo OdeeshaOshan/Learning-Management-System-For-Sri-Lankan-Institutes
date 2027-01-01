@@ -161,9 +161,12 @@ export function YouTubePlayer({ link, title }: YouTubePlayerProps) {
   const videoId = getYouTubeVideoId(link);
   const fullscreenElement = useRef<HTMLDivElement>(null);
   const playerElement = useRef<HTMLDivElement>(null);
+  const controlsElement = useRef<HTMLDivElement>(null);
   const playerRef = useRef<YouTubePlayerInstance | null>(null);
+  const controlsTimeoutRef = useRef<number | null>(null);
   const [isReady, setIsReady] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
+  const [areControlsVisible, setAreControlsVisible] = useState(true);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [availablePlaybackRates, setAvailablePlaybackRates] = useState<number[]>([]);
@@ -228,7 +231,9 @@ export function YouTubePlayer({ link, title }: YouTubePlayerProps) {
               setIsReady(true);
             },
             onStateChange: ({ data, target }) => {
-              setIsPlaying(data === youtube.PlayerState.PLAYING);
+              const playing = data === youtube.PlayerState.PLAYING;
+              setIsPlaying(playing);
+              if (!playing) setAreControlsVisible(true);
               setCurrentTime(target.getCurrentTime());
               setDuration(target.getDuration());
               setAvailableQualityLevels(target.getAvailableQualityLevels());
@@ -275,6 +280,38 @@ export function YouTubePlayer({ link, title }: YouTubePlayerProps) {
     return () => window.clearInterval(intervalId);
   }, [isPlaying, isReady]);
 
+  useEffect(() => {
+    if (!isPlaying) return;
+
+    controlsTimeoutRef.current = window.setTimeout(() => {
+      if (!controlsElement.current?.contains(document.activeElement)) {
+        setAreControlsVisible(false);
+      }
+    }, 3000);
+
+    return () => {
+      if (controlsTimeoutRef.current !== null) {
+        window.clearTimeout(controlsTimeoutRef.current);
+        controlsTimeoutRef.current = null;
+      }
+    };
+  }, [isPlaying]);
+
+  function revealControls() {
+    setAreControlsVisible(true);
+    if (controlsTimeoutRef.current !== null) {
+      window.clearTimeout(controlsTimeoutRef.current);
+      controlsTimeoutRef.current = null;
+    }
+    if (isPlaying) {
+      controlsTimeoutRef.current = window.setTimeout(() => {
+        if (!controlsElement.current?.contains(document.activeElement)) {
+          setAreControlsVisible(false);
+        }
+      }, 3000);
+    }
+  }
+
   async function toggleFullscreen() {
     const element = fullscreenElement.current;
     if (!element) return;
@@ -297,7 +334,12 @@ export function YouTubePlayer({ link, title }: YouTubePlayerProps) {
 
   return (
     <div ref={fullscreenElement} className="youtube-player-shell">
-      <div className="youtube-player-screen relative aspect-video min-h-[200px] overflow-hidden rounded-xl bg-black">
+      <div
+        className="youtube-player-screen relative aspect-video w-full overflow-hidden rounded-xl bg-black"
+        onPointerMove={revealControls}
+        onPointerDown={revealControls}
+        onKeyDown={revealControls}
+      >
         <div ref={playerElement} className="absolute inset-0" />
         <div aria-hidden="true" className="absolute inset-0 z-10" />
         {!isReady && !errorMessage && (
@@ -310,118 +352,130 @@ export function YouTubePlayer({ link, title }: YouTubePlayerProps) {
             {errorMessage}
           </p>
         )}
-        <button
-          type="button"
-          aria-label={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"}
-          title={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"}
-          onClick={() => void toggleFullscreen()}
-          className="absolute top-3 right-3 z-30 grid size-10 cursor-pointer place-items-center rounded-lg border border-white/30 bg-black/65 text-white hover:bg-black/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+        <div
+          ref={controlsElement}
+          aria-hidden={!areControlsVisible}
+          inert={!areControlsVisible}
+          onBlurCapture={() => {
+            if (isPlaying) revealControls();
+          }}
+          className={`pointer-events-none absolute inset-0 z-30 transition-opacity duration-200 ${
+            areControlsVisible ? "opacity-100" : "invisible opacity-0"
+          }`}
         >
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 24 24"
-            className="size-5 fill-none stroke-current"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            {isFullscreen ? (
-              <path d="M8 3v5H3m18 0h-5V3M3 16h5v5m13-5h-5v5" />
-            ) : (
-              <path d="M3 9V5a2 2 0 0 1 2-2h4m6 0h4a2 2 0 0 1 2 2v4m0 6v4a2 2 0 0 1-2 2h-4m-6 0H5a2 2 0 0 1-2-2v-4" />
-            )}
-          </svg>
-        </button>
-      </div>
-
-      <div className="youtube-player-controls mt-3 space-y-2">
-        {fullscreenError && (
-          <p role="alert" className="text-sm text-[#843c31]">
-            {fullscreenError}
-          </p>
-        )}
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <button
             type="button"
-            aria-label={isPlaying ? "Pause video" : "Play video"}
-            disabled={!isReady || Boolean(errorMessage)}
-            onClick={() => {
-              if (isPlaying) playerRef.current?.pauseVideo();
-              else playerRef.current?.playVideo();
-            }}
-            className="grid size-10 shrink-0 place-items-center rounded-full bg-pine text-white hover:bg-[#183e2e] disabled:cursor-not-allowed disabled:opacity-50"
+            aria-label={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"}
+            title={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"}
+            onClick={() => void toggleFullscreen()}
+            className="pointer-events-auto absolute top-3 right-3 grid size-10 cursor-pointer place-items-center rounded-lg border border-white/30 bg-black/65 text-white hover:bg-black/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
           >
-            {isPlaying ? (
-              <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4 fill-current">
-                <path d="M7 5h4v14H7zm6 0h4v14h-4z" />
-              </svg>
-            ) : (
-              <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4 fill-current">
-                <path d="M7 4.8v14.4L19 12z" />
-              </svg>
-            )}
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              className="size-5 fill-none stroke-current"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              {isFullscreen ? (
+                <path d="M8 3v5H3m18 0h-5V3M3 16h5v5m13-5h-5v5" />
+              ) : (
+                <path d="M3 9V5a2 2 0 0 1 2-2h4m6 0h4a2 2 0 0 1 2 2v4m0 6v4a2 2 0 0 1-2 2h-4m-6 0H5a2 2 0 0 1-2-2v-4" />
+              )}
+            </svg>
           </button>
 
-          <span className="youtube-player-time shrink-0 text-xs tabular-nums text-muted" aria-live="off">
-            {formatTime(currentTime)} / {formatTime(duration)}
-          </span>
+          <div className="youtube-player-controls pointer-events-auto absolute right-0 bottom-0 left-0 space-y-2 bg-gradient-to-t from-black/90 via-black/65 to-transparent px-3 pt-10 pb-3 text-white sm:px-5 sm:pb-4">
+            {fullscreenError && (
+              <p role="alert" className="text-sm text-white">
+                {fullscreenError}
+              </p>
+            )}
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <button
+                type="button"
+                aria-label={isPlaying ? "Pause video" : "Play video"}
+                disabled={!isReady || Boolean(errorMessage)}
+                onClick={() => {
+                  if (isPlaying) playerRef.current?.pauseVideo();
+                  else playerRef.current?.playVideo();
+                }}
+                className="grid size-10 shrink-0 place-items-center rounded-full bg-pine text-white hover:bg-[#861d32] disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {isPlaying ? (
+                  <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4 fill-current">
+                    <path d="M7 5h4v14H7zm6 0h4v14h-4z" />
+                  </svg>
+                ) : (
+                  <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4 fill-current">
+                    <path d="M7 4.8v14.4L19 12z" />
+                  </svg>
+                )}
+              </button>
 
-          <label className="ml-auto flex items-center gap-2 text-sm text-muted">
-            Speed
-            <select
-              aria-label="Playback speed"
-              value={playbackRate}
-              disabled={!isReady || availablePlaybackRates.length < 2 || Boolean(errorMessage)}
+              <span className="youtube-player-time shrink-0 text-xs tabular-nums text-white" aria-live="off">
+                {formatTime(currentTime)} / {formatTime(duration)}
+              </span>
+
+              <label className="ml-auto flex items-center gap-2 text-sm text-white">
+                Speed
+                <select
+                  aria-label="Playback speed"
+                  value={playbackRate}
+                  disabled={!isReady || availablePlaybackRates.length < 2 || Boolean(errorMessage)}
+                  onChange={(event) => {
+                    const rate = Number(event.target.value);
+                    playerRef.current?.setPlaybackRate(rate);
+                    setPlaybackRate(rate);
+                  }}
+                  className="rounded-lg border border-line bg-white px-2 py-1.5 text-ink disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {availablePlaybackRates.map((rate) => (
+                    <option key={rate} value={rate}>{rate}x</option>
+                  ))}
+                </select>
+              </label>
+              <label className="flex items-center gap-2 text-sm text-white">
+                Quality
+                <select
+                  aria-label="Video quality"
+                  value={playbackQuality}
+                  disabled={!isReady || availableQualityLevels.length === 0 || Boolean(errorMessage)}
+                  onChange={(event) => {
+                    const quality = event.target.value;
+                    playerRef.current?.setPlaybackQuality(quality);
+                    setPlaybackQuality(quality);
+                  }}
+                  className="max-w-24 rounded-lg border border-line bg-white px-2 py-1.5 text-ink disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  <option value="default">Auto</option>
+                  {availableQualityLevels.map((quality) => (
+                    <option key={quality} value={quality}>
+                      {qualityLabels[quality] ?? quality}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+
+            <input
+              type="range"
+              aria-label={`Seek in ${title}`}
+              min={0}
+              max={Math.max(duration, 1)}
+              step={0.1}
+              value={Math.min(currentTime, duration)}
+              disabled={!isReady || duration <= 0 || Boolean(errorMessage)}
               onChange={(event) => {
-                const rate = Number(event.target.value);
-                playerRef.current?.setPlaybackRate(rate);
-                setPlaybackRate(rate);
+                const time = Number(event.target.value);
+                playerRef.current?.seekTo(time, true);
+                setCurrentTime(time);
               }}
-              className="rounded-lg border border-[#cdd6c9] bg-white px-2 py-1.5 text-ink disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {availablePlaybackRates.map((rate) => (
-                <option key={rate} value={rate}>{rate}x</option>
-              ))}
-            </select>
-          </label>
-          <label className="flex items-center gap-2 text-sm text-muted">
-            Quality
-            <select
-              aria-label="Video quality"
-              value={playbackQuality}
-              disabled={!isReady || availableQualityLevels.length === 0 || Boolean(errorMessage)}
-              onChange={(event) => {
-                const quality = event.target.value;
-                playerRef.current?.setPlaybackQuality(quality);
-                setPlaybackQuality(quality);
-              }}
-              className="max-w-24 rounded-lg border border-[#cdd6c9] bg-white px-2 py-1.5 text-ink disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              <option value="default">Auto</option>
-              {availableQualityLevels.map((quality) => (
-                <option key={quality} value={quality}>
-                  {qualityLabels[quality] ?? quality}
-                </option>
-              ))}
-            </select>
-          </label>
+              className="h-2 w-full cursor-pointer accent-pine disabled:cursor-not-allowed"
+            />
+          </div>
         </div>
-
-        <input
-          type="range"
-          aria-label={`Seek in ${title}`}
-          min={0}
-          max={Math.max(duration, 1)}
-          step={0.1}
-          value={Math.min(currentTime, duration)}
-          disabled={!isReady || duration <= 0 || Boolean(errorMessage)}
-          onChange={(event) => {
-            const time = Number(event.target.value);
-            playerRef.current?.seekTo(time, true);
-            setCurrentTime(time);
-          }}
-          className="h-2 w-full cursor-pointer accent-pine disabled:cursor-not-allowed"
-        />
       </div>
     </div>
   );

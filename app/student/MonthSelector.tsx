@@ -111,7 +111,7 @@ export function MonthSelector({ videos }: { videos: StudentVideo[] }) {
                     {monthVideos.map((video) => (
                       <li
                         key={video.id}
-                        className="min-w-0 rounded-2xl border border-line bg-white p-3 shadow-[0_2px_5px_#17271d05]"
+                        className="min-w-0 rounded-2xl border border-line bg-white p-3 shadow-[0_2px_5px_#2b1d2105]"
                       >
                         <h4 className="px-1.5 pt-0.5 pb-3 text-base leading-6 font-bold sm:text-lg">
                           {video.lesson_name}
