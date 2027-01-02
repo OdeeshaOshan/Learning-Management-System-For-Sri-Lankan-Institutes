@@ -1,8 +1,9 @@
 "use client";
 
 import { login } from "./actions";
-import { useRef, useState } from 'react'
-import type { ReactNode } from 'react'
+import { SigningInScreen } from "@/app/SigningInScreen";
+import { useActionState, useEffect, useRef, useState } from 'react'
+import type { FormEvent, ReactNode } from 'react'
 import { useFormStatus } from "react-dom";
 
 const icons: Record<string, ReactNode> = {
@@ -36,7 +37,7 @@ function LoginSubmitButton() {
             aria-hidden="true"
             className="size-5 animate-spin rounded-full border-2 border-white/40 border-t-white"
           />
-          Signing in…
+          Logging in…
         </>
       ) : (
         <>
@@ -51,44 +52,90 @@ function LoginPendingOverlay() {
   const { pending } = useFormStatus();
   if (!pending) return null;
 
-  return (
-    <div
-      role="status"
-      aria-live="polite"
-      className="fixed inset-0 z-[100] grid place-items-center bg-paper/95 p-6 text-center backdrop-blur-sm"
-    >
-      <div className="grid justify-items-center gap-4">
-        <span
-          aria-hidden="true"
-          className="size-10 animate-spin rounded-full border-4 border-line border-t-pine"
-        />
-        <p className="text-lg font-extrabold text-ink">Signing you in…</p>
-        <p className="text-sm text-muted">Please wait while we open your dashboard.</p>
-      </div>
-    </div>
-  );
+  return <SigningInScreen />;
 }
 
 export default function App() {
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
+  const [loginState, loginAction] = useActionState(login, null)
+  const [dismissedLoginAttempt, setDismissedLoginAttempt] = useState<number | null>(null)
   const [showPassword, setShowPassword] = useState(false)
-  const [message, setMessage] = useState('')
   const [imageFailed, setImageFailed] = useState(false)
   const [panel, setPanel] = useState<'help' | 'reset'>('help')
+  const [forgotPasswordNumber, setForgotPasswordNumber] = useState('')
+  const [contactNumberError, setContactNumberError] = useState('')
+  const [resetMessage, setResetMessage] = useState('')
+  const [resetUrl, setResetUrl] = useState('')
   const dialog = useRef<HTMLDialogElement>(null)
+
+  useEffect(() => {
+    let active = true;
+
+    fetch('/contact-numbers.json')
+      .then(async (response) => {
+        if (!response.ok) throw new Error('Could not load contact numbers.');
+        const contacts: unknown = await response.json();
+        if (
+          typeof contacts !== 'object' ||
+          contacts === null ||
+          !('forgotPasswordWhatsApp' in contacts) ||
+          typeof contacts.forgotPasswordWhatsApp !== 'string' ||
+          !/^\d{8,15}$/.test(contacts.forgotPasswordWhatsApp)
+        ) {
+          throw new Error('The password reset contact number is invalid.');
+        }
+        return contacts.forgotPasswordWhatsApp;
+      })
+      .then((number) => {
+        if (active) setForgotPasswordNumber(number);
+      })
+      .catch(() => {
+        if (active) setContactNumberError('WhatsApp contact details are unavailable. Please try again later.');
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   function openPanel(next: 'help' | 'reset') {
     setPanel(next)
+    setResetMessage('')
+    setResetUrl('')
     dialog.current?.showModal()
   }
 
-  
+  function dismissLoginError() {
+    if (loginState) setDismissedLoginAttempt(loginState.attempt)
+  }
+
+  function sendPasswordHelp(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!forgotPasswordNumber) {
+      setResetMessage(contactNumberError || 'WhatsApp contact details are still loading. Please try again.');
+      return;
+    }
+
+    const formData = new FormData(event.currentTarget);
+    const email = String(formData.get('resetEmail') ?? '').trim();
+    const phone = String(formData.get('resetPhone') ?? '').trim();
+    const studentId = String(formData.get('studentId') ?? '').trim();
+    const request = [
+      'Password reset request',
+      `Email: ${email}`,
+      `Phone: ${phone}`,
+      `Student ID: ${studentId}`,
+    ].join('\n');
+
+    const whatsappUrl = `https://wa.me/${forgotPasswordNumber}?text=${encodeURIComponent(request)}`;
+    setResetUrl(whatsappUrl);
+    window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
+    setResetMessage('If WhatsApp did not open automatically, use the link below. Review the request and press Send.');
+  }
 
   return (
     <main className="grid w-full flex-1 min-h-svh bg-paper p-3 text-ink sm:p-5 lg:grid-cols-[minmax(0,0.96fr)_minmax(0,1.04fr)]">
       <section aria-label="About Canopy" className="relative isolate flex min-h-[clamp(300px,52svh,395px)] flex-col justify-between overflow-hidden rounded-[22px] bg-[#122d21] p-7 text-white sm:p-10 lg:min-h-[calc(100svh-40px)] xl:p-[52px]">
-        {!imageFailed && <img src="/dasundp.jpeg" alt="" fetchPriority="high" onError={() => setImageFailed(true)} className="absolute inset-0 -z-20 h-full w-full object-cover object-[center_54%]" />}
+        {!imageFailed && <img src="/dasundp.webp" alt="" fetchPriority="high" onError={() => setImageFailed(true)} className="absolute inset-0 -z-20 h-full w-full object-cover object-[center_54%]" />}
         <div className="pointer-events-none absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgba(6,27,18,0.56),transparent_36%,rgba(5,23,15,0.7)_67%,rgba(5,23,15,0.94))]" />
         
 
@@ -105,20 +152,20 @@ export default function App() {
             <h1 id="login-heading" className="font-display text-[clamp(2.65rem,4vw,3.75rem)] leading-none font-medium tracking-[-0.055em]">Welcome back</h1>
             <p className="mt-3 text-base leading-relaxed text-muted">Sign in to continue learning.</p>
 
-            <form action={login} className="mt-8">
+            <form action={loginAction} key={loginState?.attempt ?? 0} className="mt-8">
               <LoginPendingOverlay />
               <div>
                 <label htmlFor="username" className="mb-2 block text-sm font-semibold">Username</label>
                 <div className="relative">
                   <span className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-[#57705a]"><Icon name="mail" size={19} /></span>
-                  <input id="username" name="username" type="text" autoComplete="username" placeholder="Your username" required value={email} onChange={(event) => { setEmail(event.target.value); setMessage('') }} className={fieldStyle} />
+                  <input id="username" name="username" type="text" autoComplete="username" placeholder="Your username" required onChange={dismissLoginError} className={fieldStyle} />
                 </div>
               </div>
               <div className="mt-5">
                 <label htmlFor="password" className="mb-2 block text-sm font-semibold">Password</label>
                 <div className="relative">
                   <span className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-[#57705a]"><Icon name="lock" size={19} /></span>
-                  <input id="password" name="password" type={showPassword ? 'text' : 'password'} autoComplete="current-password" placeholder="Enter your password" required value={password} onChange={(event) => { setPassword(event.target.value); setMessage('') }} className={`${fieldStyle} pr-14`} />
+                  <input id="password" name="password" type={showPassword ? 'text' : 'password'} autoComplete="current-password" placeholder="Enter your password" required onChange={dismissLoginError} className={`${fieldStyle} pr-14`} />
                   <button type="button" aria-label={showPassword ? 'Hide password' : 'Show password'} aria-controls="password" onClick={() => setShowPassword(!showPassword)} className="absolute top-1/2 right-1 grid size-11 -translate-y-1/2 cursor-pointer place-items-center rounded-lg text-[#49614e] hover:bg-[#eef3e9]"><Icon name={showPassword ? 'hidden' : 'eye'} size={19} /></button>
                 </div>
               </div>
@@ -126,7 +173,7 @@ export default function App() {
                 <button type="button" onClick={() => openPanel('reset')} className="min-h-11 cursor-pointer rounded text-sm font-semibold text-pine hover:underline">Forgot password?</button>
               </div>
               <LoginSubmitButton />
-              {message && <p role="status" className="mt-4 rounded-lg bg-[#e7efdd] p-3 text-sm leading-relaxed text-pine">{message}</p>}
+              {loginState && dismissedLoginAttempt !== loginState.attempt && <p role="alert" className="mt-3 rounded-lg bg-[#fae8ec] px-3 py-2 text-sm leading-relaxed text-[#8f2337]">{loginState.message}</p>}
             </form>
           </div>
         </div>
@@ -143,9 +190,42 @@ export default function App() {
             <button autoFocus aria-label="Close dialog" className="grid size-11 cursor-pointer place-items-center rounded-lg text-pine hover:bg-[#e7efdd]"><Icon name="close" /></button>
           </form>
         </div>
-        <p className="mt-3 text-[15px] leading-relaxed text-muted">{panel === 'reset'
-          ? 'This preview can’t send password reset emails. To reset your password for a live LMS account, contact your learning administrator.'
-          : 'For a live LMS account, use the email address provided by your school or organization. If you can’t access your account, contact your learning administrator.'}</p>
+        {panel === 'reset' ? (
+          <>
+            <p className="mt-3 text-[15px] leading-relaxed text-muted">
+              Enter your account details. WhatsApp will open with a pre-filled request for you to review and send.
+            </p>
+            <form onSubmit={sendPasswordHelp} className="mt-5 grid gap-4">
+              <label className="label">
+                Email
+                <input className="field" type="email" name="resetEmail" autoComplete="email" required />
+              </label>
+              <label className="label">
+                Phone number
+                <input className="field" type="tel" name="resetPhone" autoComplete="tel" required />
+              </label>
+              <label className="label">
+                Student ID
+                <input className="field" type="text" name="studentId" autoComplete="off" required />
+              </label>
+              {resetMessage && (
+                <div role="status" className="grid gap-3 rounded-lg bg-[#e7efdd] p-3 text-sm leading-relaxed text-pine">
+                  <p>{resetMessage}</p>
+                  {resetUrl && (
+                    <a className="btn w-full" href={resetUrl} target="_blank" rel="noreferrer">
+                      Open WhatsApp
+                    </a>
+                  )}
+                </div>
+              )}
+              <button className="btn" type="submit">Continue to WhatsApp</button>
+            </form>
+          </>
+        ) : (
+          <p className="mt-3 text-[15px] leading-relaxed text-muted">
+            For a live LMS account, use the email address provided by your school or organization. If you can’t access your account, contact your learning administrator.
+          </p>
+        )}
       </dialog>
     </main>
   )

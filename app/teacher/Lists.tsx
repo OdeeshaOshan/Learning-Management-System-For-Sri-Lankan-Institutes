@@ -1,9 +1,11 @@
 import { createClient } from "@/lib/supabase/server";
 import { requireRole } from "@/lib/auth";
+import { StudentFields } from "@/app/StudentFields";
+import { DETAIL_COLUMNS, type Details } from "@/lib/student-details";
 import { getClasses } from "@/lib/classes";
 import { getClassPaymentGroups, getStudentPaymentView } from "@/lib/payments";
 import { SearchableSelect } from "./SearchableSelect";
-import { ActionForm, Modal, SearchList } from "./ui";
+import { ActionForm, Modal, ScrollableList, SearchList } from "./ui";
 
 async function classOptions() {
   return (await getClasses()).map((c) => ({ value: String(c.class_id), label: `${c.class_name} (ID: ${c.class_id})` }));
@@ -13,12 +15,12 @@ async function getEnrollments() {
   await requireRole("teacher");
   const supabase = await createClient();
   const { data, error } = await supabase.from("class_assignment")
-    .select("id, class_id, is_free_card, classes(class_name), users(student_id, student_code, user_id, name, phone, email, profiles(username))");
+    .select(`id, class_id, is_free_card, classes(class_name), users(student_id, student_code, user_id, name, phone, email, ${DETAIL_COLUMNS}, profiles(username))`);
   if (error) throw new Error(error.message);
   return data as unknown as {
     id: number; class_id: number; is_free_card: boolean;
     classes: { class_name: string };
-    users: { student_id: number; student_code: string | null; user_id: string; name: string; phone: string | null; email: string | null; profiles: { username: string } };
+    users: Partial<Details> & { student_id: number; student_code: string | null; user_id: string; name: string; phone: string | null; email: string | null; profiles: { username: string } };
   }[];
 }
 type Enrollment = Awaited<ReturnType<typeof getEnrollments>>[number];
@@ -87,6 +89,13 @@ export async function StudentList() {
             <div className="grid gap-2">
               <p className="font-extrabold">{r.users.name} <span className="font-normal text-muted">@{r.users.profiles.username} · ID {r.users.student_code ?? r.users.student_id}</span></p>
               <p className="text-sm text-muted">{[r.classes.class_name, r.users.phone, r.users.email].filter(Boolean).join(" · ")}</p>
+              <details className="text-sm">
+                <summary className="cursor-pointer font-bold text-accent">More details</summary>
+                <p>NIC: {r.users.nic ?? "—"} · Born: {r.users.date_of_birth ?? "—"}</p>
+                <p>Address: {r.users.address ?? "—"}</p>
+                <p>School: {r.users.school ?? "—"} · Shy: {r.users.shy ?? "—"} · Exam year: {r.users.exam_year ?? "—"}</p>
+                <p>Guardian: {r.users.guardian_mobile ?? "—"}</p>
+              </details>
               <div className="flex flex-wrap gap-2">
                 <Modal trigger="Edit" title="Edit student">
                   <ActionForm name="updateStudent" submit="Save">
@@ -94,6 +103,7 @@ export async function StudentList() {
                     <input type="hidden" name="assignmentId" value={r.id} />
                     <label className="label">Student ID<input className="field" name="studentCode" defaultValue={r.users.student_code ?? ""} maxLength={20} /></label>
                     <label className="label">Name<input className="field" name="name" defaultValue={r.users.name} required /></label>
+                    <StudentFields d={r.users} />
                     <SearchableSelect name="classId" label="Class" searchPlaceholder="Class name or ID" options={classes} defaultValue={String(r.class_id)} />
                     <label className="label">New password (optional)<input className="field" name="password" type="password" minLength={8} /></label>
                   </ActionForm>
@@ -181,7 +191,7 @@ export async function StudentPaymentsManager({
       {student.classes.length === 0 ? (
         <p className="text-sm text-muted">This student has no class enrollments.</p>
       ) : (
-        <ul className="grid gap-3">
+        <ScrollableList>
           {student.classes.map((enrollment) => (
             <li key={enrollment.assignmentId} className="grid gap-3 rounded-xl border border-line p-3">
               <div>
@@ -226,7 +236,7 @@ export async function StudentPaymentsManager({
               </ActionForm>
             </li>
           ))}
-        </ul>
+        </ScrollableList>
       )}
     </section>
   );
@@ -256,13 +266,13 @@ export async function ClassPaymentGroups({
             {group.students.length === 0 ? (
               <p className="text-sm text-muted">No students in this group.</p>
             ) : (
-              <ul className="grid gap-2">
+              <ScrollableList className="grid gap-2">
                 {group.students.map((student) => (
                   <li key={student.studentId} className="text-sm">
                     {student.name} (ID: {student.studentId})
                   </li>
                 ))}
-              </ul>
+              </ScrollableList>
             )}
           </section>
         ))}

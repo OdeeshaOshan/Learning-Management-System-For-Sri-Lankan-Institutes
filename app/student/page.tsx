@@ -7,6 +7,7 @@ import { getStudentMarks, type StudentMark } from "@/lib/student-marks";
 import { getStudentName, getStudentVideos } from "@/lib/student-videos";
 import { MonthSelector } from "./MonthSelector";
 import { StudentTabs } from "./StudentTabs";
+import { ChangePassword } from "./ChangePassword";
 
 function MarksClass({
   classId,
@@ -112,7 +113,10 @@ async function StudentContent() {
               Student portal
             </span>
           </div>
-          <LogoutButton />
+          <div className="flex items-center gap-2">
+            <ChangePassword />
+            <LogoutButton />
+          </div>
         </div>
       </header>
 

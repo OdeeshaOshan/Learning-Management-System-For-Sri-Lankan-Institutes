@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { readDetails } from "@/lib/student-details";
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -410,6 +411,7 @@ export async function updateStudent(f: FormData) {
   if (studentCode && !/^[A-Z0-9/_-]{1,20}$/.test(studentCode)) {
     throw new Error("Enter a student ID using letters, numbers, -, _ or / (up to 20 characters).");
   }
+  const details = readDetails(f);
 
   const student = await admin.from("users")
     .select("student_id, student_code").eq("user_id", userId).single();
@@ -448,8 +450,8 @@ export async function updateStudent(f: FormData) {
   if (moved.error) throw new Error(moved.error.message);
 
   const updated = await admin.from("users")
-    .update({ name, ...(studentCode ? { student_code: studentCode } : {}) }).eq("user_id", userId);
-  if (updated.error?.code === "23505") throw new Error("That student ID is already used.");
+    .update({ name, ...details, ...(studentCode ? { student_code: studentCode } : {}) }).eq("user_id", userId);
+  if (updated.error?.code === "23505") throw new Error("That student ID or NIC is already used.");
   if (updated.error) throw new Error(updated.error.message);
 
   if (password) {

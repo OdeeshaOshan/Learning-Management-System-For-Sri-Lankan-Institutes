@@ -1,5 +1,6 @@
 "use server";
 
+import { readDetails } from "@/lib/student-details";
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import {createAdminClient} from "@/lib/supabase/admin"
@@ -57,6 +58,10 @@ export async function addStudent(formData: FormData) {
   if (!/^[A-Z0-9/_-]{1,20}$/.test(studentCode)) {
     throw new Error("Enter a student ID using letters, numbers, -, _ or / (up to 20 characters).");
   }
+  const details = readDetails(formData);
+  if (formData.get("consent") !== "yes") {
+    throw new Error("Confirm the student or guardian agreed to the terms.");
+  }
 
   const admin = createAdminClient();
   const { data: existingStudentCode, error: studentCodeError } = await admin
@@ -90,9 +95,15 @@ export async function addStudent(formData: FormData) {
     if (profile.error) throw profile.error;
 
     const student = await admin.from("users")
-      .insert({ user_id: id, name, student_code: studentCode, phone: phone || null, email: email || null })
+      .insert({
+        user_id: id,
+        name,
+        student_code: studentCode,
+        ...details,
+        terms_accepted_at: new Date().toISOString(),
+      })
       .select("student_id").single();
-    if (student.error?.code === "23505") throw new Error("That student ID is already used.");
+    if (student.error?.code === "23505") throw new Error("That student ID or NIC is already used.");
     if (student.error) throw student.error;
 
     const assigned = await admin.from("class_assignment")

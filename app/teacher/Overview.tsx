@@ -2,6 +2,7 @@ import type {
   TeacherOverviewData,
   TeacherPaymentCounts,
 } from "@/lib/teacher-overview";
+import { ScrollableList } from "./ui";
 type OverviewIcon = "classes" | "students" | "late" | "unpaid" | "paid" | "free";
 
 const iconPaths: Record<OverviewIcon, string> = {
@@ -217,7 +218,7 @@ export function TeacherOverview({ data }: { data: TeacherOverviewData }) {
             <p className="mt-1 text-sm text-muted">Your teaching groups</p>
           </div>
           {data.classes.length > 0 ? (
-            <ul className="divide-y divide-line">
+            <ScrollableList className="divide-y divide-line">
               {data.classes.map((classRow) => (
                 <li
                   key={classRow.class_id}
@@ -227,7 +228,7 @@ export function TeacherOverview({ data }: { data: TeacherOverviewData }) {
                   <span className="text-sm text-muted">ID: {classRow.class_id}</span>
                 </li>
               ))}
-            </ul>
+            </ScrollableList>
           ) : (
             <p className="px-4 py-6 text-center text-sm text-muted sm:px-5">
               No classes have been created yet.
