@@ -1,7 +1,7 @@
 import { Suspense, type ReactNode } from "react";
 import { connection } from "next/server";
 import { LogoutButton } from "@/app/LogoutButton";
-import { Skeleton } from "@/app/Skeleton";
+import { SigningInScreen } from "@/app/SigningInScreen";
 import { StudentFields } from "@/app/StudentFields";
 import { requireRole } from "@/lib/auth";
 import { getClasses } from "@/lib/classes";
@@ -225,7 +225,7 @@ async function TeacherContent({
 
 export default function Teacher({ searchParams }: PageProps<"/teacher">) {
   return (
-    <Suspense fallback={<div className="portal-theme"><Skeleton message="Loading your workspace…" /></div>}>
+    <Suspense fallback={<SigningInScreen />}>
       <TeacherContent searchParams={searchParams} />
     </Suspense>
   );

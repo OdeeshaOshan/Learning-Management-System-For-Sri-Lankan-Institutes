@@ -1,6 +1,7 @@
 "use client";
 
 import { login } from "./actions";
+import { SigningInScreen } from "@/app/SigningInScreen";
 import { useActionState, useEffect, useRef, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import { useFormStatus } from "react-dom";
@@ -45,6 +46,13 @@ function LoginSubmitButton() {
       )}
     </button>
   );
+}
+
+function LoginPendingOverlay() {
+  const { pending } = useFormStatus();
+  if (!pending) return null;
+
+  return <SigningInScreen />;
 }
 
 export default function App() {
@@ -145,6 +153,7 @@ export default function App() {
             <p className="mt-3 text-base leading-relaxed text-muted">Sign in to continue learning.</p>
 
             <form action={loginAction} key={loginState?.attempt ?? 0} className="mt-8">
+              <LoginPendingOverlay />
               <div>
                 <label htmlFor="username" className="mb-2 block text-sm font-semibold">Username</label>
                 <div className="relative">
