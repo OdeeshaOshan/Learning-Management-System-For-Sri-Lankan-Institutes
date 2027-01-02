@@ -260,7 +260,11 @@
                         </select>
                     </div>
 
-                    
+                    <div class="form-group">
+                        <label><input type="checkbox" name="consent" value="yes" required> <span data-si="මම (වයස 16 ට අඩු නම් භාරකරු ද) කොන්දේසිවලට එකඟ වෙමි." data-en="I (and my guardian, if I am under 16) agree to the terms.">මම (වයස 16 ට අඩු නම් භාරකරු ද) කොන්දේසිවලට එකඟ වෙමි.</span></label>
+                        <a href="/terms.html" target="_blank" rel="noreferrer">Terms and privacy notice</a>
+                    </div>
+
                     <button type="submit" class="btn-submit" data-si="WhatsApp හරහා ලියාපදිංචි වන්න" data-en="Register via WhatsApp">
                         WhatsApp හරහා ලියාපදිංචි වන්න
                     </button>
@@ -344,7 +348,8 @@
                 `*New Class Registration*\n` +
                 `Name: ${firstName} ${secondName}\n` +
                 `A/L Year: ${alYear}\n` +
-                `Class / Mode: ${attendance}`;
+                `Class / Mode: ${attendance}\n` +
+                `Terms: Accepted`;
 
             const whatsappUrl = `https://wa.me/${contactNumbers.studentRegistrationWhatsApp}?text=${encodeURIComponent(message)}`;
 

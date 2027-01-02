@@ -1,5 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { requireRole } from "@/lib/auth";
+import { StudentFields } from "@/app/StudentFields";
+import { DETAIL_COLUMNS, type Details } from "@/lib/student-details";
 import { getClasses } from "@/lib/classes";
 import { getClassPaymentGroups, getStudentPaymentView } from "@/lib/payments";
 import { SearchableSelect } from "./SearchableSelect";
@@ -13,12 +15,12 @@ async function getEnrollments() {
   await requireRole("teacher");
   const supabase = await createClient();
   const { data, error } = await supabase.from("class_assignment")
-    .select("id, class_id, is_free_card, classes(class_name), users(student_id, student_code, user_id, name, phone, email, profiles(username))");
+    .select(`id, class_id, is_free_card, classes(class_name), users(student_id, student_code, user_id, name, phone, email, ${DETAIL_COLUMNS}, profiles(username))`);
   if (error) throw new Error(error.message);
   return data as unknown as {
     id: number; class_id: number; is_free_card: boolean;
     classes: { class_name: string };
-    users: { student_id: number; student_code: string | null; user_id: string; name: string; phone: string | null; email: string | null; profiles: { username: string } };
+    users: Partial<Details> & { student_id: number; student_code: string | null; user_id: string; name: string; phone: string | null; email: string | null; profiles: { username: string } };
   }[];
 }
 type Enrollment = Awaited<ReturnType<typeof getEnrollments>>[number];
@@ -87,6 +89,13 @@ export async function StudentList() {
             <div className="grid gap-2">
               <p className="font-extrabold">{r.users.name} <span className="font-normal text-muted">@{r.users.profiles.username} · ID {r.users.student_code ?? r.users.student_id}</span></p>
               <p className="text-sm text-muted">{[r.classes.class_name, r.users.phone, r.users.email].filter(Boolean).join(" · ")}</p>
+              <details className="text-sm">
+                <summary className="cursor-pointer font-bold text-accent">More details</summary>
+                <p>NIC: {r.users.nic ?? "—"} · Born: {r.users.date_of_birth ?? "—"}</p>
+                <p>Address: {r.users.address ?? "—"}</p>
+                <p>School: {r.users.school ?? "—"} · Shy: {r.users.shy ?? "—"} · Exam year: {r.users.exam_year ?? "—"}</p>
+                <p>Guardian: {r.users.guardian_mobile ?? "—"}</p>
+              </details>
               <div className="flex flex-wrap gap-2">
                 <Modal trigger="Edit" title="Edit student">
                   <ActionForm name="updateStudent" submit="Save">
@@ -94,6 +103,7 @@ export async function StudentList() {
                     <input type="hidden" name="assignmentId" value={r.id} />
                     <label className="label">Student ID<input className="field" name="studentCode" defaultValue={r.users.student_code ?? ""} maxLength={20} /></label>
                     <label className="label">Name<input className="field" name="name" defaultValue={r.users.name} required /></label>
+                    <StudentFields d={r.users} />
                     <SearchableSelect name="classId" label="Class" searchPlaceholder="Class name or ID" options={classes} defaultValue={String(r.class_id)} />
                     <label className="label">New password (optional)<input className="field" name="password" type="password" minLength={8} /></label>
                   </ActionForm>

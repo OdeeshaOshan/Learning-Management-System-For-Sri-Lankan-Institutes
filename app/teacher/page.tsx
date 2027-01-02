@@ -2,6 +2,7 @@ import { Suspense, type ReactNode } from "react";
 import { connection } from "next/server";
 import { LogoutButton } from "@/app/LogoutButton";
 import { Skeleton } from "@/app/Skeleton";
+import { StudentFields } from "@/app/StudentFields";
 import { requireRole } from "@/lib/auth";
 import { getClasses } from "@/lib/classes";
 import { getTeacherOverview } from "@/lib/teacher-overview";
@@ -98,8 +99,8 @@ async function TeacherContent({
         {input("Full name", "name")}
         {input("Username (for login)", "username")}
         {input("Password", "password", "password")}
-        {input("Phone (optional)", "phone", "tel", false)}
-        {input("Email (optional)", "email", "email", false)}
+        <StudentFields />
+        <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="consent" value="yes" required /> The student (and guardian, if under 16) agreed to the <a className="underline" href="/terms.html" target="_blank" rel="noreferrer">terms</a></label>
         {classPicker(true)}
       </ActionForm>
       <StudentList />
