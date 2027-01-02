@@ -6,6 +6,7 @@ import {
   useActionState,
   useContext,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type ReactNode,
@@ -126,6 +127,49 @@ export function Modal({
   );
 }
 
+export function ScrollableList({
+  children,
+  className = "grid gap-3",
+}: {
+  children: ReactNode;
+  className?: string;
+}) {
+  const list = useRef<HTMLUListElement>(null);
+  const [visibleRowsHeight, setVisibleRowsHeight] = useState<number>();
+
+  useLayoutEffect(() => {
+    const element = list.current;
+    if (!element) return;
+
+    const measure = () => {
+      const rows = Array.from(element.children).slice(0, 4);
+      const gap = Number.parseFloat(getComputedStyle(element).rowGap) || 0;
+      const height =
+        rows.reduce((total, row) => total + row.getBoundingClientRect().height, 0) +
+        Math.max(0, rows.length - 1) * gap;
+      setVisibleRowsHeight(height);
+    };
+
+    measure();
+    const observer = new ResizeObserver(measure);
+    Array.from(element.children)
+      .slice(0, 4)
+      .forEach((row) => observer.observe(row));
+    return () => observer.disconnect();
+  }, [children]);
+
+  return (
+    <ul
+      ref={list}
+      tabIndex={0}
+      style={visibleRowsHeight === undefined ? undefined : { maxHeight: visibleRowsHeight }}
+      className={`max-h-[min(60vh,28rem)] overflow-y-auto pr-1 focus-visible:outline-2 focus-visible:outline-accent ${className}`}
+    >
+      {children}
+    </ul>
+  );
+}
+
 export function SearchList({
   items,
   placeholder,
@@ -155,13 +199,13 @@ export function SearchList({
           {query ? "No matches." : empty}
         </p>
       )}
-      <ul className="grid gap-3">
+      <ScrollableList>
         {shown.map((item) => (
           <li key={item.id} className="rounded-xl border border-line p-3">
             {item.node}
           </li>
         ))}
-      </ul>
+      </ScrollableList>
     </div>
   );
 }

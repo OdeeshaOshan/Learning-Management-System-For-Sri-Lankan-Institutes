@@ -21,8 +21,8 @@
             <nav class="nav-links">
                 <a href="#schedule" data-si="කාලසටහන" data-en="Schedule">කාලසටහන</a>
                 <a href="#about" data-si="ගුරුතුමා පිළිබඳව" data-en="About">ගුරුතුමා පිළිබඳව</a>
-                <!-- Empty link for Prathipala / Results page -->
-                <a href="#" class="btn-outline" data-si="ප්‍රතිඵල" data-en="Results">ප්‍රතිඵල</a>
+                <!-- Results page -->
+                <a href="/results" class="btn-outline" data-si="ප්‍රතිඵල" data-en="Results">ප්‍රතිඵල</a>
                 <!-- Empty link for Login page -->
                 <a href="/login" class="btn-login" data-si="ලොග් වන්න" data-en="Login">ලොග් වන්න</a>
                 <!-- Language Switcher -->
@@ -53,7 +53,7 @@
 
             <div class="hero-image-wrapper">
                 <!-- Replace 'dasun.jpg' with your actual image filename -->
-                <img src="dasun.png" alt="Dasun Karunarathna" class="lecturer-img">
+                <img src="dasun.webp" alt="Dasun Karunarathna" class="lecturer-img">
                 <div class="lecturer-card">
                     <h3>Dasun Karunarathna</h3>
                     <p>B.ET (Hons)(UG) Energy and Environment Technology</p>
@@ -104,6 +104,93 @@
             </div>
         </div>
     </section>
+
+    <!-- Live Now Section (Hidden automatically unless channel is live) -->
+    <section id="live-now" class="live-section" hidden>
+        <div class="container">
+            <div class="live-banner">
+                <div class="live-header">
+                    <span class="live-dot-badge">● LIVE NOW</span>
+                    <h2 data-si="සජීවී පන්තිය දැන් පැවැත්වේ" data-en="Live Class In Progress">සජීවී පන්තිය දැන් පැවැත්වේ</h2>
+                </div>
+                <div class="video-wrapper">
+                    <iframe
+                        id="youtube-live-player"
+                        src=""
+                        title="YouTube Live Class"
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                        allowfullscreen>
+                    </iframe>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Other Class Timetables -->
+    <section id="other-schedules" class="other-schedule-section">
+        <div class="container">
+            <div class="section-header">
+                <h2 data-si="අනෙකුත් පන්ති කාලසටහන්" data-en="Other Class Timetables">අනෙකුත් පන්ති කාලසටහන්</h2>
+                <p data-si="2028 පන්ති සහ තනි හා කුඩා කණ්ඩායම් පන්ති විස්තර." data-en="Details for 2028 classes and individual / small group sessions.">2028 පන්ති සහ තනි හා කුඩා කණ්ඩායම් පන්ති විස්තර.</p>
+            </div>
+
+            <div class="cards-grid">
+                <!-- 2028 Minuwangoda -->
+                <div class="schedule-card">
+                    <div class="card-icon">28</div>
+                    <div class="card-info">
+                        <h3 data-si="2028 — මිනුවන්ගොඩ - සිග්මා" data-en="2028 — Minuwangoda - Sigma">2028 — මිනුවන්ගොඩ - සිග්මා</h3>
+                        <p class="day-time" data-si="පෙ.ව 9.30 - 11.30" data-en="9:30 AM - 11:30 AM">පෙ.ව 9.30 - 11.30</p>
+                        <span class="mode-tag physical" data-si="2028 A/L කණ්ඩායම්" data-en="2028 A/L Group">2028 A/L කණ්ඩායම්</span>
+                    </div>
+                </div>
+
+                <!-- Home Visiting / Small Group -->
+                <div class="schedule-card">
+                    <div class="card-icon home-icon">★</div>
+                    <div class="card-info">
+                        <h3 data-si="2027 / 2028 / 2029" data-en="2027 / 2028 / 2029">2027 / 2028 / 2029</h3>
+                        <p class="day-time" data-si="සියලු සිසුන් සඳහා තනි හා කුඩා කණ්ඩායම් පැවැත්වේ.." data-en="Individual and small group classes are available for all students.">සියලු සිසුන් සඳහා තනි හා කුඩා කණ්ඩායම් පැවැත්වේ..</p>
+                        <span class="mode-tag home" data-si="Home Visiting Class" data-en="Home Visiting Class">Home Visiting Class</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Practicals Infinite Left-Scrolling Slideshow -->
+    <section id="practicals" class="practicals-section">
+        <div class="container section-header">
+            <h2 class="sinhala-display" data-si="පන්තියේදී අත්හදා බැලූ ප්‍රායෝගික ලෝකය" data-en="Hands-On Practicals & Engineering Lab">පන්තියේදී අත්හදා බැලූ ප්‍රායෝගික ලෝකය</h2>
+            <p data-si="පොතට පමණක් සීමා නොවී, ඇස් දෙකෙන් දැකලා ඉගෙනගන්නා ඉංජිනේරු තාක්ෂණවේදය." data-en="Engineering Technology learned by doing, not just from textbooks.">පොතට පමණක් සීමා නොවී, ඇස් දෙකෙන් දැකලා ඉගෙනගන්නා ඉංජිනේරු තාක්ෂණවේදය.</p>
+        </div>
+
+        <div class="marquee-viewport">
+            <div class="marquee-track" id="practicals-track">
+                <!-- Images injected automatically by JS -->
+            </div>
+        </div>
+    </section>
+
+    <!-- Commercial-Style Gallery Section -->
+    <section id="gallery" class="gallery-section">
+        <div class="container">
+            <div class="section-header">
+                <h2 data-si="ඡායාරූප ගැලරිය" data-en="Photo Gallery">ඡායාරූප ගැලරිය</h2>
+                <p data-si="අපේ පන්තිවල සුවිශේෂී අවස්ථාවන්." data-en="Highlights and memorable moments from our classes.">අපේ පන්තිවල සුවිශේෂී අවස්ථාවන්.</p>
+            </div>
+
+            <div class="gallery-grid" id="gallery-grid">
+                <!-- Images injected automatically by JS -->
+            </div>
+        </div>
+    </section>
+
+    <!-- Lightbox Modal for Gallery -->
+    <div id="gallery-lightbox" class="lightbox" hidden>
+        <button type="button" class="lightbox-close" id="lightbox-close" aria-label="Close">&times;</button>
+        <img id="lightbox-img" src="" alt="Gallery Preview">
+    </div>
 
     <!-- About Section -->
     <section id="about" class="about-section">
@@ -177,6 +264,7 @@
                     <button type="submit" class="btn-submit" data-si="WhatsApp හරහා ලියාපදිංචි වන්න" data-en="Register via WhatsApp">
                         WhatsApp හරහා ලියාපදිංචි වන්න
                     </button>
+                    <p id="contact-status" role="status" hidden></p>
                 </form>
             </div>
         </div>
@@ -206,10 +294,46 @@
             });
         });
 
-        // Registration Form -> WhatsApp Redirect
+        let contactNumbers = null;
+        const contactStatus = document.getElementById('contact-status');
         const regForm = document.getElementById('registration-form');
+        const regSubmit = regForm.querySelector('button[type="submit"]');
+        regSubmit.disabled = true;
+
+        fetch('/contact-numbers.json')
+            .then(response => {
+                if (!response.ok) throw new Error('Could not load contact numbers.');
+                return response.json();
+            })
+            .then(contacts => {
+                const validNumber = value => typeof value === 'string' && /^\d{8,15}$/.test(value);
+                if (!validNumber(contacts.frontPagePhone) ||
+                    !validNumber(contacts.frontPageWhatsApp) ||
+                    !validNumber(contacts.studentRegistrationWhatsApp) ||
+                    typeof contacts.frontPagePhoneDisplay !== 'string') {
+                    throw new Error('Contact number configuration is invalid.');
+                }
+
+                contactNumbers = contacts;
+                const phoneLink = document.querySelector('.phone-number');
+                phoneLink.href = `tel:${contacts.frontPagePhone}`;
+                phoneLink.textContent = contacts.frontPagePhoneDisplay;
+                document.querySelector('.whatsapp-cta').href = `https://wa.me/${contacts.frontPageWhatsApp}`;
+                regSubmit.disabled = false;
+            })
+            .catch(() => {
+                contactStatus.textContent = 'Contact details are unavailable. Please try again later.';
+                contactStatus.hidden = false;
+            });
+
+        // Registration Form -> WhatsApp Redirect
         regForm.addEventListener('submit', (e) => {
             e.preventDefault();
+            if (!contactNumbers) {
+                contactStatus.textContent = 'Contact details are still loading. Please try again.';
+                contactStatus.hidden = false;
+                return;
+            }
 
             const firstName = document.getElementById('firstName').value.trim();
             const secondName = document.getElementById('secondName').value.trim();
@@ -222,11 +346,108 @@
                 `A/L Year: ${alYear}\n` +
                 `Class / Mode: ${attendance}`;
 
-            const whatsappNumber = '94783005075';
-            const whatsappUrl = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`;
+            const whatsappUrl = `https://wa.me/${contactNumbers.studentRegistrationWhatsApp}?text=${encodeURIComponent(message)}`;
 
             window.open(whatsappUrl, '_blank');
         });
+
+
+        // 1. Practicals Slideshow (reads from /practicals/ folder)
+        const practicalFolder = '/practicals/';
+        const practicalImages = [
+            '1.webp',
+            '2.webp',
+            '3.webp',
+            '4.webp',
+            '5.webp',
+            '7.webp',
+            '8.webp',
+            
+            // Add more filenames here
+        ];
+
+        const practicalsTrack = document.getElementById('practicals-track');
+        if (practicalsTrack && practicalImages.length > 0) {
+            const createSlide = (fileName) => {
+                const div = document.createElement('div');
+                div.className = 'marquee-slide';
+                div.innerHTML = `<img src="${practicalFolder}${fileName}" alt="Engineering Technology Practical" loading="lazy">`;
+                return div;
+            };
+            // Append twice for a seamless infinite left loop
+            [...practicalImages, ...practicalImages].forEach(file => {
+                practicalsTrack.appendChild(createSlide(file));
+            });
+        }
+
+        // 2. Gallery Grid + Lightbox (reads from /gallery/ folder)
+        const galleryFolder = '/gallery/';
+        const galleryImages = [
+            '1.webp',
+            '2.webp',
+            '3.webp',
+            '4.webp'
+            
+            // Add more filenames here
+        ];
+
+        const galleryGrid = document.getElementById('gallery-grid');
+        const lightbox = document.getElementById('gallery-lightbox');
+        const lightboxImg = document.getElementById('lightbox-img');
+        const lightboxClose = document.getElementById('lightbox-close');
+
+        if (galleryGrid && galleryImages.length > 0) {
+            galleryImages.forEach((file, index) => {
+                const item = document.createElement('div');
+                item.className = 'gallery-item';
+                const imgSrc = `${galleryFolder}${file}`;
+                item.innerHTML = `<img src="${imgSrc}" alt="Gallery Photo ${index + 1}" loading="lazy">`;
+                item.addEventListener('click', () => {
+                    lightboxImg.src = imgSrc;
+                    lightbox.hidden = false;
+                });
+                galleryGrid.appendChild(item);
+            });
+        }
+
+        if (lightboxClose) {
+            lightboxClose.addEventListener('click', () => { lightbox.hidden = true; });
+            lightbox.addEventListener('click', (e) => {
+                if (e.target === lightbox) lightbox.hidden = true;
+            });
+        }
+
+        // 3. YouTube Live Auto-Detector
+        const YT_API_KEY = 'YOUR_YOUTUBE_DATA_API_KEY'; // Paste your API key here
+        const YT_CHANNEL_ID = 'YOUR_CHANNEL_ID';        // Paste channel ID (starts with UC...)
+        const liveSection = document.getElementById('live-now');
+        const livePlayer = document.getElementById('youtube-live-player');
+
+        async function checkYouTubeLive() {
+            if (!liveSection || !livePlayer || YT_API_KEY.startsWith('YOUR_')) return;
+
+            try {
+                const url = `https://www.googleapis.com/youtube/v3/search?part=snippet&channelId=${YT_CHANNEL_ID}&eventType=live&type=video&key=${YT_API_KEY}`;
+                const res = await fetch(url);
+                if (!res.ok) return;
+                const data = await res.json();
+
+                if (data.items && data.items.length > 0) {
+                    const liveVideoId = data.items[0].id.videoId;
+                    livePlayer.src = `https://www.youtube.com/embed/${liveVideoId}?autoplay=0&rel=0`;
+                    liveSection.hidden = false;
+                } else {
+                    liveSection.hidden = true;
+                }
+            } catch (err) {
+                console.warn('Could not check YouTube Live status:', err);
+                liveSection.hidden = true;
+            }
+        }
+
+        checkYouTubeLive();
+
+
     </script>
 
 </body>

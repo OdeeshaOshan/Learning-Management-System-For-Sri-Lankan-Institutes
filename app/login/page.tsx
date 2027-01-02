@@ -1,8 +1,8 @@
 "use client";
 
 import { login } from "./actions";
-import { useRef, useState } from 'react'
-import type { ReactNode } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import type { FormEvent, ReactNode } from 'react'
 import { useFormStatus } from "react-dom";
 
 const icons: Record<string, ReactNode> = {
@@ -76,19 +76,77 @@ export default function App() {
   const [message, setMessage] = useState('')
   const [imageFailed, setImageFailed] = useState(false)
   const [panel, setPanel] = useState<'help' | 'reset'>('help')
+  const [forgotPasswordNumber, setForgotPasswordNumber] = useState('')
+  const [contactNumberError, setContactNumberError] = useState('')
+  const [resetMessage, setResetMessage] = useState('')
+  const [resetUrl, setResetUrl] = useState('')
   const dialog = useRef<HTMLDialogElement>(null)
+
+  useEffect(() => {
+    let active = true;
+
+    fetch('/contact-numbers.json')
+      .then(async (response) => {
+        if (!response.ok) throw new Error('Could not load contact numbers.');
+        const contacts: unknown = await response.json();
+        if (
+          typeof contacts !== 'object' ||
+          contacts === null ||
+          !('forgotPasswordWhatsApp' in contacts) ||
+          typeof contacts.forgotPasswordWhatsApp !== 'string' ||
+          !/^\d{8,15}$/.test(contacts.forgotPasswordWhatsApp)
+        ) {
+          throw new Error('The password reset contact number is invalid.');
+        }
+        return contacts.forgotPasswordWhatsApp;
+      })
+      .then((number) => {
+        if (active) setForgotPasswordNumber(number);
+      })
+      .catch(() => {
+        if (active) setContactNumberError('WhatsApp contact details are unavailable. Please try again later.');
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   function openPanel(next: 'help' | 'reset') {
     setPanel(next)
+    setResetMessage('')
+    setResetUrl('')
     dialog.current?.showModal()
   }
 
-  
+  function sendPasswordHelp(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!forgotPasswordNumber) {
+      setResetMessage(contactNumberError || 'WhatsApp contact details are still loading. Please try again.');
+      return;
+    }
+
+    const formData = new FormData(event.currentTarget);
+    const email = String(formData.get('resetEmail') ?? '').trim();
+    const phone = String(formData.get('resetPhone') ?? '').trim();
+    const studentId = String(formData.get('studentId') ?? '').trim();
+    const request = [
+      'Password reset request',
+      `Email: ${email}`,
+      `Phone: ${phone}`,
+      `Student ID: ${studentId}`,
+    ].join('\n');
+
+    const whatsappUrl = `https://wa.me/${forgotPasswordNumber}?text=${encodeURIComponent(request)}`;
+    setResetUrl(whatsappUrl);
+    window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
+    setResetMessage('If WhatsApp did not open automatically, use the link below. Review the request and press Send.');
+  }
 
   return (
     <main className="grid w-full flex-1 min-h-svh bg-paper p-3 text-ink sm:p-5 lg:grid-cols-[minmax(0,0.96fr)_minmax(0,1.04fr)]">
       <section aria-label="About Canopy" className="relative isolate flex min-h-[clamp(300px,52svh,395px)] flex-col justify-between overflow-hidden rounded-[22px] bg-[#122d21] p-7 text-white sm:p-10 lg:min-h-[calc(100svh-40px)] xl:p-[52px]">
-        {!imageFailed && <img src="/dasundp.jpeg" alt="" fetchPriority="high" onError={() => setImageFailed(true)} className="absolute inset-0 -z-20 h-full w-full object-cover object-[center_54%]" />}
+        {!imageFailed && <img src="/dasundp.webp" alt="" fetchPriority="high" onError={() => setImageFailed(true)} className="absolute inset-0 -z-20 h-full w-full object-cover object-[center_54%]" />}
         <div className="pointer-events-none absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgba(6,27,18,0.56),transparent_36%,rgba(5,23,15,0.7)_67%,rgba(5,23,15,0.94))]" />
         
 
@@ -143,9 +201,42 @@ export default function App() {
             <button autoFocus aria-label="Close dialog" className="grid size-11 cursor-pointer place-items-center rounded-lg text-pine hover:bg-[#e7efdd]"><Icon name="close" /></button>
           </form>
         </div>
-        <p className="mt-3 text-[15px] leading-relaxed text-muted">{panel === 'reset'
-          ? 'This preview can’t send password reset emails. To reset your password for a live LMS account, contact your learning administrator.'
-          : 'For a live LMS account, use the email address provided by your school or organization. If you can’t access your account, contact your learning administrator.'}</p>
+        {panel === 'reset' ? (
+          <>
+            <p className="mt-3 text-[15px] leading-relaxed text-muted">
+              Enter your account details. WhatsApp will open with a pre-filled request for you to review and send.
+            </p>
+            <form onSubmit={sendPasswordHelp} className="mt-5 grid gap-4">
+              <label className="label">
+                Email
+                <input className="field" type="email" name="resetEmail" autoComplete="email" required />
+              </label>
+              <label className="label">
+                Phone number
+                <input className="field" type="tel" name="resetPhone" autoComplete="tel" required />
+              </label>
+              <label className="label">
+                Student ID
+                <input className="field" type="text" name="studentId" autoComplete="off" required />
+              </label>
+              {resetMessage && (
+                <div role="status" className="grid gap-3 rounded-lg bg-[#e7efdd] p-3 text-sm leading-relaxed text-pine">
+                  <p>{resetMessage}</p>
+                  {resetUrl && (
+                    <a className="btn w-full" href={resetUrl} target="_blank" rel="noreferrer">
+                      Open WhatsApp
+                    </a>
+                  )}
+                </div>
+              )}
+              <button className="btn" type="submit">Continue to WhatsApp</button>
+            </form>
+          </>
+        ) : (
+          <p className="mt-3 text-[15px] leading-relaxed text-muted">
+            For a live LMS account, use the email address provided by your school or organization. If you can’t access your account, contact your learning administrator.
+          </p>
+        )}
       </dialog>
     </main>
   )

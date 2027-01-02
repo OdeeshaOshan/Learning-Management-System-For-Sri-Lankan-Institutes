@@ -3,7 +3,7 @@ import { requireRole } from "@/lib/auth";
 import { getClasses } from "@/lib/classes";
 import { getClassPaymentGroups, getStudentPaymentView } from "@/lib/payments";
 import { SearchableSelect } from "./SearchableSelect";
-import { ActionForm, Modal, SearchList } from "./ui";
+import { ActionForm, Modal, ScrollableList, SearchList } from "./ui";
 
 async function classOptions() {
   return (await getClasses()).map((c) => ({ value: String(c.class_id), label: `${c.class_name} (ID: ${c.class_id})` }));
@@ -181,7 +181,7 @@ export async function StudentPaymentsManager({
       {student.classes.length === 0 ? (
         <p className="text-sm text-muted">This student has no class enrollments.</p>
       ) : (
-        <ul className="grid gap-3">
+        <ScrollableList>
           {student.classes.map((enrollment) => (
             <li key={enrollment.assignmentId} className="grid gap-3 rounded-xl border border-line p-3">
               <div>
@@ -226,7 +226,7 @@ export async function StudentPaymentsManager({
               </ActionForm>
             </li>
           ))}
-        </ul>
+        </ScrollableList>
       )}
     </section>
   );
@@ -256,13 +256,13 @@ export async function ClassPaymentGroups({
             {group.students.length === 0 ? (
               <p className="text-sm text-muted">No students in this group.</p>
             ) : (
-              <ul className="grid gap-2">
+              <ScrollableList className="grid gap-2">
                 {group.students.map((student) => (
                   <li key={student.studentId} className="text-sm">
                     {student.name} (ID: {student.studentId})
                   </li>
                 ))}
-              </ul>
+              </ScrollableList>
             )}
           </section>
         ))}
