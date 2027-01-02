@@ -1,7 +1,7 @@
 "use client";
 
 import { login } from "./actions";
-import { useEffect, useRef, useState } from 'react'
+import { useActionState, useEffect, useRef, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import { useFormStatus } from "react-dom";
 
@@ -36,7 +36,7 @@ function LoginSubmitButton() {
             aria-hidden="true"
             className="size-5 animate-spin rounded-full border-2 border-white/40 border-t-white"
           />
-          Signing in…
+          Logging in…
         </>
       ) : (
         <>
@@ -47,33 +47,10 @@ function LoginSubmitButton() {
   );
 }
 
-function LoginPendingOverlay() {
-  const { pending } = useFormStatus();
-  if (!pending) return null;
-
-  return (
-    <div
-      role="status"
-      aria-live="polite"
-      className="fixed inset-0 z-[100] grid place-items-center bg-paper/95 p-6 text-center backdrop-blur-sm"
-    >
-      <div className="grid justify-items-center gap-4">
-        <span
-          aria-hidden="true"
-          className="size-10 animate-spin rounded-full border-4 border-line border-t-pine"
-        />
-        <p className="text-lg font-extrabold text-ink">Signing you in…</p>
-        <p className="text-sm text-muted">Please wait while we open your dashboard.</p>
-      </div>
-    </div>
-  );
-}
-
 export default function App() {
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
+  const [loginState, loginAction] = useActionState(login, null)
+  const [dismissedLoginAttempt, setDismissedLoginAttempt] = useState<number | null>(null)
   const [showPassword, setShowPassword] = useState(false)
-  const [message, setMessage] = useState('')
   const [imageFailed, setImageFailed] = useState(false)
   const [panel, setPanel] = useState<'help' | 'reset'>('help')
   const [forgotPasswordNumber, setForgotPasswordNumber] = useState('')
@@ -117,6 +94,10 @@ export default function App() {
     setResetMessage('')
     setResetUrl('')
     dialog.current?.showModal()
+  }
+
+  function dismissLoginError() {
+    if (loginState) setDismissedLoginAttempt(loginState.attempt)
   }
 
   function sendPasswordHelp(event: FormEvent<HTMLFormElement>) {
@@ -163,20 +144,19 @@ export default function App() {
             <h1 id="login-heading" className="font-display text-[clamp(2.65rem,4vw,3.75rem)] leading-none font-medium tracking-[-0.055em]">Welcome back</h1>
             <p className="mt-3 text-base leading-relaxed text-muted">Sign in to continue learning.</p>
 
-            <form action={login} className="mt-8">
-              <LoginPendingOverlay />
+            <form action={loginAction} key={loginState?.attempt ?? 0} className="mt-8">
               <div>
                 <label htmlFor="username" className="mb-2 block text-sm font-semibold">Username</label>
                 <div className="relative">
                   <span className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-[#57705a]"><Icon name="mail" size={19} /></span>
-                  <input id="username" name="username" type="text" autoComplete="username" placeholder="Your username" required value={email} onChange={(event) => { setEmail(event.target.value); setMessage('') }} className={fieldStyle} />
+                  <input id="username" name="username" type="text" autoComplete="username" placeholder="Your username" required onChange={dismissLoginError} className={fieldStyle} />
                 </div>
               </div>
               <div className="mt-5">
                 <label htmlFor="password" className="mb-2 block text-sm font-semibold">Password</label>
                 <div className="relative">
                   <span className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-[#57705a]"><Icon name="lock" size={19} /></span>
-                  <input id="password" name="password" type={showPassword ? 'text' : 'password'} autoComplete="current-password" placeholder="Enter your password" required value={password} onChange={(event) => { setPassword(event.target.value); setMessage('') }} className={`${fieldStyle} pr-14`} />
+                  <input id="password" name="password" type={showPassword ? 'text' : 'password'} autoComplete="current-password" placeholder="Enter your password" required onChange={dismissLoginError} className={`${fieldStyle} pr-14`} />
                   <button type="button" aria-label={showPassword ? 'Hide password' : 'Show password'} aria-controls="password" onClick={() => setShowPassword(!showPassword)} className="absolute top-1/2 right-1 grid size-11 -translate-y-1/2 cursor-pointer place-items-center rounded-lg text-[#49614e] hover:bg-[#eef3e9]"><Icon name={showPassword ? 'hidden' : 'eye'} size={19} /></button>
                 </div>
               </div>
@@ -184,7 +164,7 @@ export default function App() {
                 <button type="button" onClick={() => openPanel('reset')} className="min-h-11 cursor-pointer rounded text-sm font-semibold text-pine hover:underline">Forgot password?</button>
               </div>
               <LoginSubmitButton />
-              {message && <p role="status" className="mt-4 rounded-lg bg-[#e7efdd] p-3 text-sm leading-relaxed text-pine">{message}</p>}
+              {loginState && dismissedLoginAttempt !== loginState.attempt && <p role="alert" className="mt-3 rounded-lg bg-[#fae8ec] px-3 py-2 text-sm leading-relaxed text-[#8f2337]">{loginState.message}</p>}
             </form>
           </div>
         </div>
